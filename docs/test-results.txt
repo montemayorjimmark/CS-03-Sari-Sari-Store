@@ -1,0 +1,33 @@
+
+> cs-03-sari-sari-store@0.1.0 test
+> node --test
+
+Γ£ö accounts store salted password hashes and issue expiring, revocable sessions (1761.154ms)
+Γ£ö the server redirects anonymous visitors and serves the signed-in home page (2535.5861ms)
+Γ£ö lookup preserves leading zeros and shares concurrent and cached requests (19.1889ms)
+Γ£ö missing barcodes are cached and a network failure allows a later retry (1.6646ms)
+Γ£ö a rate-limited provider pauses new lookups (10.5075ms)
+Γ£ö a credit sale saves stock, upfront cash, and subsequent payments (6.7778ms)
+Γ£ö credit checkout requires a customer and an unpaid balance (3.6722ms)
+Γ£ö the ledger lists unpaid sales first and sorts each group by sale date (1.8365ms)
+Γ£ö the database creates the products table and keeps products when reopened (108.3022ms)
+Γ£ö demo seed adds the required records once and keeps local changes (4172.1506ms)
+Γ£ö products can be added, listed and edited with integer prices (5.3137ms)
+Γ£ö invalid product input is rejected without writing a record (3.0267ms)
+Γ£ö stock alerts appear at the threshold and clear after restocking (2.3301ms)
+Γ£ö Manila reporting periods use midnight cutoffs and validate the calendar (4.7589ms)
+Γ£ö a later utang collection adds cash without adding another sale (3.7669ms)
+Γ£ö a cash sale saves inventory prices, quantities, and the stock deduction (6.0771ms)
+Γ£ö invalid sales input never creates a sale (3.7235ms)
+Γ£ö the latest sale appears first and history keeps the prices used at checkout (4.5038ms)
+Γ£ö a write failure rolls back the sale and earlier stock deductions (3.2067ms)
+Γ£ö an insufficient-stock sale leaves inventory and sales unchanged (5.4222ms)
+Γ£ö a payment above the utang balance leaves the ledger unchanged (1.0181ms) # TODO
+Γä╣ tests 21
+Γä╣ suites 0
+Γä╣ pass 20
+Γä╣ fail 0
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 1
+Γä╣ duration_ms 4543.8417

@@ -12,6 +12,11 @@ async function renderSession() {
       accounts.textContent = 'Accounts';
       navigation.append(accounts);
     }
+    const architecture = document.createElement('a');
+    architecture.href = '/architecture';
+    architecture.className = 'text-emerald-800 hover:underline';
+    architecture.textContent = 'Architecture';
+    navigation.append(architecture);
     const signOut = document.createElement('button');
     signOut.type = 'button';
     signOut.className = 'text-stone-700 hover:underline disabled:opacity-60';

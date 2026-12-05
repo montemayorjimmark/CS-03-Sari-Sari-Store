@@ -46,6 +46,9 @@ export function createApp(database, {
   app.use('/api/utang', createUtangRouter(createUtangStore(database)));
   app.use('/api/reports', requireOwner, createReportsRouter(createReportsStore(database)));
   app.use('/api', handleApiError);
+  app.get(['/architecture', '/architecture.html'], (_request, response) => {
+    response.sendFile(fileURLToPath(new URL('../docs/architecture.html', import.meta.url)));
+  });
   app.get('/vendor/chart.js', (_request, response) => {
     response.sendFile(fileURLToPath(new URL('../node_modules/chart.js/dist/chart.umd.min.js', import.meta.url)));
   });

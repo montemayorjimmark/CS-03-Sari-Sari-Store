@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System Architecture | CS-03 Sari-Sari Store</title>
+  <style>
+    :root{color-scheme:light dark;--page:#f2f6f1;--panel:#fff;--ink:#152c22;--muted:#496353;--line:#cadbd0;--accent:#07634a;--live:#d9efe1;--inactive:#e6eae7;--sim:#f7ebcc;--planned:#e3eaf8;--tag:#172820}
+    @media(prefers-color-scheme:dark){:root{--page:#122019;--panel:#1c2e24;--ink:#ecf6ee;--muted:#bdd3c2;--line:#3f5a4a;--accent:#a9eccc}}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.6;border-top:.3rem solid var(--accent)}
+    main{width:min(calc(100% - 2rem),64rem);margin:2.5rem auto 4rem}
+    h1,h2,h3,p,ul,ol,dl{margin-block:0}
+    h1{font-size:clamp(1.85rem,5vw,3rem);line-height:1.13;letter-spacing:-.035em;margin-top:.4rem}
+    h2{font-size:1.45rem;line-height:1.25;margin-bottom:1rem}
+    h3{font-size:1.05rem;line-height:1.35}
+    p,li,dd{overflow-wrap:anywhere}
+    a{color:var(--accent);text-underline-offset:.2em}
+    a:focus-visible{outline:.14rem solid var(--accent);outline-offset:.2rem}
+    section{margin-top:2rem}
+    header>p{margin-top:.75rem;max-width:66ch}
+    .eyebrow{color:var(--accent);font-weight:700;font-size:.85rem}
+    .legend,.grid{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+    .legend{margin-top:1.4rem}
+    .legend div,.layer,.step,.flow,.scope{background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:1rem}
+    .legend dd,.connector,.note{color:var(--muted);font-size:.9rem}
+    dd{margin:.3rem 0 0}
+    .tag{display:inline-block;border-radius:999px;padding:.12rem .55rem;color:var(--tag);font-size:.75rem;font-weight:650}
+    .live{background:var(--live)}.inactive{background:var(--inactive)}.simulated{background:var(--sim)}.planned{background:var(--planned)}
+    .layers,.pipeline{padding:0;list-style:none}
+    .layer p,.step p{margin-top:.35rem}
+    .connector{margin:.35rem 0 .35rem 1.15rem;border-left:.15rem solid var(--line);padding:.15rem .7rem}
+    .step .tag{margin-top:.5rem}
+    .flow ol{padding-left:1.35rem;margin-top:.65rem}
+    .flow li+li,.scope p+p{margin-top:.55rem}
+    .note{margin-top:.6rem}
+    @media(max-width:38rem){main{margin-top:1.6rem}.connector{margin-left:.6rem}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Pangasinan State University · ELEC3 · Group 4 · CS-03</div>
+      <h1>Sari-Sari Store System Architecture</h1>
+      <p>A single-store web app for inventory, cash and utang sales, collections, and sales reports. Store owners manage products and accounts. Helpers record sales and payments using the same inventory and ledger.</p>
+      <dl class="legend" aria-label="Status and color legend">
+        <div><dt><span class="tag live">Live</span></dt><dd>Implemented and running locally.</dd></div>
+        <div><dt><span class="tag inactive">Inactive</span></dt><dd>Configured and switched off.</dd></div>
+        <div><dt><span class="tag simulated">Simulated</span></dt><dd>Fictional data or a mocked response.</dd></div>
+        <div><dt><span class="tag planned">Planned</span></dt><dd>Still to be built, deployed, or verified.</dd></div>
+      </dl>
+    </header>
+    <section aria-labelledby="layers">
+      <h2 id="layers">System layers</h2>
+      <ol class="layers">
+        <li>
+          <div class="layer"><h3>1. Store users <span class="tag live">Live</span></h3><p>Owner manages inventory, accounts, and reports. Helper views inventory and records cash sales, utang, and payments.</p></div>
+          <p class="connector">Connects by browser over HTTP locally or HTTPS on a host.</p>
+        </li>
+        <li>
+          <div class="layer"><h3>2. Hosting and delivery <span class="tag planned">Hosted demo planned</span></h3><p>Node.js serves the local app. The defense deployment will serve the same Express routes and pages over HTTPS from GitHub.</p></div>
+          <p class="connector">Express serves HTML, a generated stylesheet, and JavaScript modules.</p>
+        </li>
+        <li>
+          <div class="layer"><h3>3. Frontend <span class="tag live">Live</span></h3><p>Sign in, Inventory, Sales, Utang Ledger, Reports, and Accounts. Tailwind builds the styles. Chart.js compares sales with cash received.</p></div>
+          <p class="connector">Browser fetch requests use JSON under <code>/api</code> and send the session cookie on same-origin requests.</p>
+        </li>
+        <li>
+          <div class="layer"><h3>4. Backend <span class="tag live">Live</span></h3><p>Express routes handle requests. Middleware checks sessions, roles, and request origins. Store modules validate inputs and apply business rules.</p></div>
+          <p class="connector">Prepared SQL queries bind user input as parameters. Sale and payment writes use transactions.</p>
+        </li>
+        <li>
+          <div class="layer"><h3>5. Data <span class="tag live">Live</span> <span class="tag simulated">Demo records</span></h3><p>SQLite stores products, sales, line items, credit sales, payments, accounts, and sessions. Removal records preserve referenced product and account data.</p></div>
+          <p class="connector">For barcode lookup only, the backend sends an outbound HTTPS request and caches the result.</p>
+        </li>
+        <li>
+          <div class="layer"><h3>6. External service <span class="tag simulated">Test responses</span></h3><p>Open Food Facts supplies product names for barcode lookup. The integration is implemented and uses mocked responses in tests. Live provider access remains to be verified.</p></div>
+        </li>
+      </ol>
+    </section>
+    <section aria-labelledby="pipeline">
+      <h2 id="pipeline">Build and deployment</h2>
+      <ol class="grid pipeline">
+        <li class="step"><h3>1. Local development</h3><p>Seed the demo database, run tests, and commit.</p><span class="tag live">Live</span></li>
+        <li class="step"><h3>2. GitHub</h3><p>Store the code and merge reviewed pull requests into <code>main</code>.</p><span class="tag live">Live</span></li>
+        <li class="step"><h3>3. Host build and start</h3><p>Install with <code>npm ci</code>, build Tailwind, and start with <code>npm start</code>.</p><span class="tag planned">Planned</span></li>
+        <li class="step"><h3>4. Demo URL</h3><p>Verify both roles, seeded records, and barcode lookup on the hosted app.</p><span class="tag planned">Planned</span></li>
+      </ol>
+    </section>
+    <section aria-labelledby="runtime">
+      <h2 id="runtime">Runtime workflows</h2>
+      <div class="grid">
+        <article class="flow">
+          <h3>Record a cash or utang sale</h3>
+          <ol>
+            <li>Select products, quantities, and a payment method on the Sales page.</li>
+            <li>Send the items and expected total to <code>POST /api/sales</code>.</li>
+            <li>Read current prices and stock. Reject insufficient stock or a changed total.</li>
+            <li>Save the sale and line items, deduct stock, and save any unpaid balance in one transaction.</li>
+            <li>Refresh stock and sales history from the server.</li>
+          </ol>
+        </article>
+        <article class="flow">
+          <h3>Record a later utang payment</h3>
+          <ol>
+            <li>Choose an unpaid sale and enter the amount received.</li>
+            <li>Send the amount and request ID to <code>POST /api/utang/:id/payments</code>.</li>
+            <li>Reject an amount above the balance. If the request is a retry, return the payment already saved for that request ID.</li>
+            <li>Save one payment and show the recalculated balance. A zero balance is settled.</li>
+            <li>Count that payment as a collection on its own Manila date in Reports.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+    <section class="scope" aria-labelledby="scope">
+      <h2 id="scope">Current scope</h2>
+      <p>The system serves one store. Amounts are recorded in centavos. Cash and utang collections are entered by staff.</p>
+      <p><span class="tag planned">Planned</span> Hosted verification and a live barcode check. Online payment remains an open course requirement.</p>
+      <p class="note">Open the <a href="https://github.com/montemayorjimmark/CS-03-Sari-Sari-Store">project repository</a> for the API table, database diagram, and setup instructions.</p>
+    </section>
+  </main>
+</body>
+</html>

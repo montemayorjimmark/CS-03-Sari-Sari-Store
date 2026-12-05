@@ -35,6 +35,13 @@ test('the server redirects anonymous visitors and serves the signed-in home page
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: 'ok' });
 
+  const architecture = await fetch(`${baseUrl}/architecture`);
+  assert.equal(architecture.status, 200);
+  const architecturePage = await architecture.text();
+  assert.match(architecturePage, /Sari-Sari Store System Architecture/);
+  assert.match(architecturePage, /Record a cash or utang sale/);
+  assert.match(architecturePage, /Record a later utang payment/);
+
   const helper = { username: 'test-helper', display_name: 'Test Helper', password: 'helper-password-for-test', role: 'helper' };
   const json = { 'Content-Type': 'application/json' };
   async function post(path, body, headers = {}) {
