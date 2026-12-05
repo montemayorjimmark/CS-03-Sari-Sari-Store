@@ -1,3 +1,5 @@
+import { formatPrice, formatStoreDate, getJson } from './store-client.js';
+
 const itemForm = document.querySelector('#sale-item-form');
 const productInput = document.querySelector('#sale-product');
 const quantityInput = document.querySelector('#sale-quantity');
@@ -10,29 +12,15 @@ const cartEmpty = document.querySelector('#sale-cart-empty');
 const totalOutput = document.querySelector('#sale-total');
 const historyList = document.querySelector('#sale-history');
 const historyStatus = document.querySelector('#history-status');
-const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
-const saleDate = new Intl.DateTimeFormat('en-PH', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila',
-});
+const methodInput = document.querySelector('#payment-method');
+const creditFields = document.querySelector('#credit-fields');
+const customerInput = document.querySelector('#sale-customer');
+const upfrontInput = document.querySelector('#sale-upfront');
+const balanceOutput = document.querySelector('#sale-balance');
 const cart = new Map();
 let products = new Map();
 let productsLoaded = false;
 let saving = false;
-
-async function getJson(path, options) {
-  const response = await fetch(path, options);
-  const data = await response.json();
-  if (!response.ok) {
-    const error = new Error(data.error ?? 'The request could not be completed.');
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
-
-function formatPrice(centavos) {
-  return money.format(centavos / 100);
-}
 
 function cartTotal() {
   let total = 0;
@@ -75,7 +63,20 @@ function renderCart() {
   const total = cartTotal();
   cartEmpty.hidden = cart.size > 0;
   totalOutput.value = Number.isSafeInteger(total) ? formatPrice(total) : 'Total too large';
+  renderCreditFields(total);
   recordButton.disabled = saving || !productsLoaded || cart.size === 0 || hasUnavailableItem || !Number.isSafeInteger(total);
+}
+
+function renderCreditFields(total = cartTotal()) {
+  const isUtang = methodInput.value === 'utang';
+  methodInput.disabled = saving;
+  creditFields.hidden = !isUtang;
+  creditFields.disabled = saving || !isUtang;
+  recordButton.textContent = isUtang ? 'Record utang sale' : 'Record cash sale';
+  const upfront = Math.round(upfrontInput.valueAsNumber * 100);
+  balanceOutput.value = Number.isSafeInteger(total) && Number.isSafeInteger(upfront)
+    ? formatPrice(Math.max(0, total - upfront))
+    : '';
 }
 
 async function loadProducts() {
@@ -119,7 +120,7 @@ async function loadHistory() {
       const time = document.createElement('time');
       time.className = 'mt-1 block text-stone-600';
       time.dateTime = sale.created_at;
-      time.textContent = saleDate.format(new Date(sale.created_at));
+      time.textContent = formatStoreDate(sale.created_at);
       const lines = document.createElement('ul');
       lines.className = 'mt-1 list-inside list-disc';
       for (const item of sale.items) {
@@ -127,7 +128,13 @@ async function loadHistory() {
         line.textContent = item.quantity + ' × ' + item.product_name + ' @ ' + formatPrice(item.unit_price_centavos);
         lines.append(line);
       }
-      detail.append(heading, time, lines);
+      detail.append(heading, time);
+      if (sale.utang) {
+        const credit = document.createElement('p');
+        credit.textContent = 'Utang for ' + sale.utang.customer_name + ' · Balance ' + formatPrice(sale.utang.balance_centavos);
+        detail.append(credit);
+      }
+      detail.append(lines);
       row.append(detail);
       historyList.append(row);
     }
@@ -155,21 +162,51 @@ itemForm.addEventListener('submit', (event) => {
   renderCart();
 });
 
+methodInput.addEventListener('change', () => {
+  saleStatus.textContent = '';
+  renderCreditFields();
+});
+upfrontInput.addEventListener('input', () => renderCreditFields());
+
 recordButton.addEventListener('click', async () => {
   if (recordButton.disabled) return;
+  const items = Array.from(cart, ([product_id, quantity]) => ({ product_id, quantity }));
+  const payload = { items, expected_total_centavos: cartTotal(), payment_method: methodInput.value };
+  if (payload.payment_method === 'utang') {
+    if (!customerInput.reportValidity() || !upfrontInput.reportValidity()) return;
+    const customerName = customerInput.value.trim();
+    const upfront = Math.round(upfrontInput.valueAsNumber * 100);
+    if (!customerName) {
+      saleStatus.textContent = 'Enter the customer name.';
+      customerInput.focus();
+      return;
+    }
+    if (!Number.isSafeInteger(upfront) || upfront >= payload.expected_total_centavos) {
+      saleStatus.textContent = 'The amount paid upfront must be less than the sale total.';
+      upfrontInput.focus();
+      return;
+    }
+    payload.customer_name = customerName;
+    payload.initial_paid_centavos = upfront;
+  }
+
   saving = true;
   addButton.disabled = true;
   saleStatus.textContent = 'Recording sale.';
   renderCart();
-  const items = Array.from(cart, ([product_id, quantity]) => ({ product_id, quantity }));
   try {
     const saved = await getJson('/api/sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items, expected_total_centavos: cartTotal() }),
+      body: JSON.stringify(payload),
     });
     cart.clear();
-    saleStatus.textContent = 'Sale #' + saved.id + ' recorded for ' + formatPrice(saved.total_centavos) + '.';
+    customerInput.value = '';
+    upfrontInput.value = '0';
+    methodInput.value = 'cash';
+    saleStatus.textContent = saved.utang
+      ? 'Utang sale #' + saved.id + ' recorded. Balance ' + formatPrice(saved.utang.balance_centavos) + '.'
+      : 'Sale #' + saved.id + ' recorded for ' + formatPrice(saved.total_centavos) + '.';
     await Promise.all([loadProducts(), loadHistory()]);
   } catch (error) {
     saleStatus.textContent = error.status >= 400 && error.status < 500

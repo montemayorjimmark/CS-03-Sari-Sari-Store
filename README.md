@@ -36,6 +36,8 @@ Open [Sales](http://localhost:3000/sales.html) to add products to a cash sale an
 
 ### Utang API
 
+On the Sales page, choose **Utang**, enter the customer name and any amount paid upfront, and review the balance before recording the sale. Open the **Utang Ledger** to review a credit sale, enter a payment, and see its updated balance and payment history.
+
 To record an unpaid sale, send `payment_method: "utang"`, `customer_name`, and optionally `initial_paid_centavos` with the usual `items` in `POST /api/sales`. The upfront amount defaults to zero and must be less than the sale total. The sale, stock deduction, and utang record are saved together. Omitting the payment method records an ordinary cash sale.
 
 | Method | Path | Purpose |
