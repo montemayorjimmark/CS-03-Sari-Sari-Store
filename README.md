@@ -29,6 +29,8 @@ The server creates a local SQLite database at `data/store.sqlite` on startup. Ev
 
 An owner can create an Owner or Helper account on the **Accounts** page. The API uses `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, and the owner-only `GET` and `POST /api/auth/users`. Passwords use salted scrypt hashes, and the SQLite session table stores hashes of session tokens.
 
+Owners can deactivate other accounts. This signs those users out and blocks new sign-ins. Restore them under **Deactivated accounts**. The account currently signed in cannot deactivate itself. The owner-only routes are `DELETE /api/auth/users/:id`, `GET /api/auth/users/disabled`, and `PATCH /api/auth/users/:id/restore`.
+
 ### Demo data for the defense
 
 Set `DEMO_ACCOUNT_PASSWORD` in the local `.env` to a password of at least 12 characters, then run `npm run seed`. Use `demo-owner-01` or `demo-helper-01` with that password to sign in. Share demo credentials privately with the panel. Use this seed on a demo database.
@@ -52,6 +54,9 @@ Use the home page to add, list, and edit products. The page uses these JSON endp
 | GET | `/api/products/:id` | Look up a product |
 | POST | `/api/products` | Add a product |
 | PUT | `/api/products/:id` | Update a product |
+| DELETE | `/api/products/:id` | Remove a product from inventory and checkout while keeping sale history (owner only) |
+| GET | `/api/products/archived` | List removed products (owner only) |
+| PATCH | `/api/products/:id/restore` | Restore a removed product (owner only) |
 
 For POST and PUT, send `name`, `price_centavos`, and `stock_quantity`. For example, a product priced at ₱13.50 with five units in stock uses `{"name":"Instant noodles","price_centavos":1350,"stock_quantity":5}`.
 
@@ -68,6 +73,8 @@ Open [Sales](http://localhost:3000/sales.html) to add products to a cash sale an
 ### Utang API
 
 On the Sales page, choose **Utang**, enter the customer name and any amount paid upfront, and review the balance before recording the sale. Open the **Utang Ledger** to review a credit sale, enter a payment, and see its updated balance and payment history.
+
+The ledger shows the original sale date in Manila time. Unpaid sales appear first, newest to oldest, followed by settled sales in the same date order.
 
 To record an unpaid sale, send `payment_method: "utang"`, `customer_name`, and optionally `initial_paid_centavos` with the usual `items` in `POST /api/sales`. The upfront amount defaults to zero and must be less than the sale total. The sale, stock deduction, and utang record are saved together. Omitting the payment method records an ordinary cash sale.
 

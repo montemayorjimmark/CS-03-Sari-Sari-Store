@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireOwner } from './accounts.js';
 
 export function createProductRouter(products) {
   const router = Router();
@@ -11,9 +12,8 @@ export function createProductRouter(products) {
     next();
   });
 
-  router.get('/', (_request, response) => {
-    response.json(products.list());
-  });
+  router.get('/', (_request, response) => response.json(products.list()));
+  router.get('/archived', requireOwner, (_request, response) => response.json(products.list(true)));
   router.get('/:id', (request, response) => {
     const product = products.find(Number(request.params.id));
     if (!product) return response.status(404).json({ error: 'Product not found.' });
@@ -26,6 +26,18 @@ export function createProductRouter(products) {
     const product = products.update(Number(request.params.id), request.body);
     if (!product) return response.status(404).json({ error: 'Product not found.' });
     response.json(product);
+  });
+  router.delete('/:id', (request, response) => {
+    if (!products.setArchived(Number(request.params.id), true)) {
+      return response.status(404).json({ error: 'Product not found.' });
+    }
+    response.status(204).end();
+  });
+  router.patch('/:id/restore', (request, response) => {
+    if (!products.setArchived(Number(request.params.id), false)) {
+      return response.status(404).json({ error: 'Product not found.' });
+    }
+    response.status(204).end();
   });
 
   return router;

@@ -79,9 +79,26 @@ export function createAccountsRouter(accounts, { secureCookies }) {
     accounts.signOut(sessionToken(request));
     response.clearCookie(cookieName, cookieOptions).status(204).end();
   });
-  router.get('/users', requireUser, requireOwner, (_request, response) => response.json(accounts.list()));
-  router.post('/users', requireUser, requireOwner, async (request, response) => {
+  router.use('/users', requireUser, requireOwner);
+  router.param('id', (_request, response, next, value) => {
+    const id = Number(value);
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id < 1) {
+      return response.status(400).json({ error: 'Enter a valid account ID.' });
+    }
+    next();
+  });
+  router.get('/users', (_request, response) => response.json(accounts.list()));
+  router.get('/users/disabled', (_request, response) => response.json(accounts.list(true)));
+  router.post('/users', async (request, response) => {
     response.status(201).json(await accounts.createAccount(request.body));
+  });
+  router.delete('/users/:id', (request, response) => {
+    accounts.setDisabled(Number(request.params.id), true, request.user.id);
+    response.status(204).end();
+  });
+  router.patch('/users/:id/restore', (request, response) => {
+    accounts.setDisabled(Number(request.params.id), false, request.user.id);
+    response.status(204).end();
   });
   return router;
 }

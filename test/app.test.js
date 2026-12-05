@@ -8,7 +8,7 @@ import { openDatabase } from '../src/db/database.js';
 test('the server redirects anonymous visitors and serves the signed-in home page', async (context) => {
   const database = openDatabase(':memory:');
   const owner = { username: 'test-owner', display_name: 'Test Owner', password: 'owner-password-for-test' };
-  await createAccountsStore(database).createAccount(owner, { firstOwner: true });
+  const ownerAccount = await createAccountsStore(database).createAccount(owner, { firstOwner: true });
   const server = createApp(database, { secureCookies: false }).listen(0, '127.0.0.1');
   context.after(async () => {
     await new Promise((resolve) => server.close(resolve));
@@ -44,7 +44,8 @@ test('the server redirects anonymous visitors and serves the signed-in home page
   }
   const created = await post('/api/auth/users', helper, { Cookie: cookie });
   assert.equal(created.status, 201);
-  assert.equal((await created.json()).role, 'helper');
+  const helperAccount = await created.json();
+  assert.equal(helperAccount.role, 'helper');
   const helperLogin = await post('/api/auth/login', helper);
   assert.equal(helperLogin.status, 200);
   const helperCookie = helperLogin.headers.get('set-cookie').split(';')[0];
@@ -60,6 +61,27 @@ test('the server redirects anonymous visitors and serves the signed-in home page
   assert.equal(product.status, 201);
   const { id } = await product.json();
   assert.equal((await post('/api/sales', { items: [{ product_id: id, quantity: 1 }] }, helperHeaders)).status, 201);
-  assert.equal((await post('/api/auth/logout', {}, helperHeaders)).status, 204);
+  const ownerHeaders = { Cookie: cookie };
+  const change = (path, method, headers = ownerHeaders) => fetch(baseUrl + path, { method, headers });
+  assert.equal((await change('/api/products/' + id, 'DELETE', helperHeaders)).status, 403);
+  assert.equal((await change('/api/products/' + id, 'DELETE')).status, 204);
+  assert.deepEqual(await (await change('/api/products', 'GET', helperHeaders)).json(), []);
+  assert.equal((await post('/api/sales', { items: [{ product_id: id, quantity: 1 }] }, helperHeaders)).status, 404);
+  const history = await (await change('/api/sales', 'GET', helperHeaders)).json();
+  assert.equal(history[0].items[0].product_name, item.name);
+  assert.equal((await change('/api/products/archived', 'GET', helperHeaders)).status, 403);
+  assert.equal((await change('/api/products/' + id + '/restore', 'PATCH')).status, 204);
+  assert.equal((await (await change('/api/products/' + id, 'GET')).json()).stock_quantity, 1);
+
+  assert.equal((await change('/api/auth/users/' + ownerAccount.id, 'DELETE')).status, 409);
+  assert.equal((await change('/api/auth/users/' + helperAccount.id, 'DELETE')).status, 204);
   assert.equal((await fetch(baseUrl + '/api/products', { headers: helperHeaders })).status, 401);
+  assert.equal((await post('/api/auth/login', helper)).status, 401);
+  const disabled = await (await change('/api/auth/users/disabled', 'GET')).json();
+  assert.deepEqual(disabled, [helperAccount]);
+  assert.equal((await change('/api/auth/users/' + helperAccount.id + '/restore', 'PATCH')).status, 204);
+  const restoredLogin = await post('/api/auth/login', helper);
+  assert.equal(restoredLogin.status, 200);
+  const restoredCookie = restoredLogin.headers.get('set-cookie').split(';')[0];
+  assert.equal((await post('/api/auth/logout', {}, { Cookie: restoredCookie })).status, 204);
 });

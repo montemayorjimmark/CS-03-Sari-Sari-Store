@@ -3,8 +3,16 @@ import { DEFAULT_LOW_STOCK_THRESHOLD } from './database.js';
 export class ProductInputError extends Error {}
 
 export function createProductStore(database) {
-  const list = database.prepare('SELECT * FROM products ORDER BY name COLLATE NOCASE, id');
-  const find = database.prepare('SELECT * FROM products WHERE id = ?');
+  const list = database.prepare(`
+    SELECT products.* FROM products LEFT JOIN archived_products ON product_id = id
+    WHERE (product_id IS NOT NULL) = ? ORDER BY name COLLATE NOCASE, id
+  `);
+  const find = database.prepare(`
+    SELECT * FROM products WHERE id = ? AND id NOT IN (SELECT product_id FROM archived_products)
+  `);
+  const exists = database.prepare('SELECT 1 FROM products WHERE id = ?');
+  const archive = database.prepare('INSERT OR IGNORE INTO archived_products (product_id) VALUES (?)');
+  const restore = database.prepare('DELETE FROM archived_products WHERE product_id = ?');
   const insert = database.prepare(`
     INSERT INTO products (name, price_centavos, stock_quantity, low_stock_threshold)
     VALUES (?, ?, ?, COALESCE(?, ${DEFAULT_LOW_STOCK_THRESHOLD}))
@@ -13,15 +21,21 @@ export function createProductStore(database) {
   const update = database.prepare(`
     UPDATE products SET name = ?, price_centavos = ?, stock_quantity = ?,
       low_stock_threshold = COALESCE(?, low_stock_threshold)
-    WHERE id = ?
+    WHERE id = ? AND id NOT IN (SELECT product_id FROM archived_products)
     RETURNING *
   `);
 
   return {
-    list: () => list.all().map(withStockStatus),
+    list: (archived = false) => list.all(Number(archived)).map(withStockStatus),
     find: (id) => withStockStatus(find.get(id)),
     create: (input) => withStockStatus(insert.get(...productValues(input))),
     update: (id, input) => withStockStatus(update.get(...productValues(input), id)),
+    setArchived: (id, archived) => {
+      if (!exists.get(id)) return false;
+      const updateArchive = archived ? archive : restore;
+      updateArchive.run(id);
+      return true;
+    },
   };
 }
 

@@ -29,6 +29,10 @@ export function openDatabase(filename = defaultPath) {
         expires_at INTEGER NOT NULL
       ) STRICT;
 
+      CREATE TABLE IF NOT EXISTS disabled_users (
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
+      ) STRICT;
+
       CREATE TABLE IF NOT EXISTS demo_seed_runs (
         name TEXT PRIMARY KEY
       ) STRICT;
@@ -39,6 +43,10 @@ export function openDatabase(filename = defaultPath) {
         price_centavos INTEGER NOT NULL CHECK (price_centavos > 0),
         stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
         low_stock_threshold INTEGER NOT NULL DEFAULT ${DEFAULT_LOW_STOCK_THRESHOLD} CHECK (low_stock_threshold >= 0)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS archived_products (
+        product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE
       ) STRICT;
 
       CREATE TABLE IF NOT EXISTS sales (

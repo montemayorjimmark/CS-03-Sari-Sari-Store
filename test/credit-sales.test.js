@@ -57,3 +57,20 @@ test('credit checkout requires a customer and an unpaid balance', (context) => {
   assert.equal(products.find(product.id).stock_quantity, 1);
   assert.equal(sales.recordSale({ ...input, customer_name: 'Demo customer' }).utang.balance_centavos, 2000);
 });
+
+test('the ledger lists unpaid sales first and sorts each group by sale date', (context) => {
+  const database = openDatabase(':memory:');
+  context.after(() => database.close());
+  database.exec(`
+    INSERT INTO sales (id, total_centavos, created_at) VALUES
+      (1, 5000, '2026-12-04T09:00:00.000Z'),
+      (2, 5000, '2026-12-05T09:00:00.000Z'),
+      (3, 5000, '2026-12-03T09:00:00.000Z'),
+      (4, 5000, '2026-12-06T09:00:00.000Z');
+    INSERT INTO utang_sales VALUES
+      (1, 'Newer unpaid', 0), (2, 'Older settled', 0),
+      (3, 'Older unpaid', 0), (4, 'Newer settled', 0);
+    INSERT INTO utang_payments (sale_id, amount_centavos) VALUES (2, 5000), (4, 5000);
+  `);
+  assert.deepEqual(createUtangStore(database).list().map((sale) => sale.sale_id), [1, 3, 4, 2]);
+});

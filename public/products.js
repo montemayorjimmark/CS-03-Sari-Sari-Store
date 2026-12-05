@@ -12,6 +12,9 @@ const formStatus = document.querySelector('#form-status');
 const inventoryTable = document.querySelector('#inventory-table');
 const inventoryRows = document.querySelector('#inventory-rows');
 const inventoryStatus = document.querySelector('#inventory-status');
+const inventoryActionStatus = document.querySelector('#inventory-action-status');
+const archivePanel = document.querySelector('#archived-products-panel');
+const archivedProducts = document.querySelector('#archived-products');
 const barcodeForm = document.querySelector('#barcode-form');
 const barcodeInput = document.querySelector('#product-barcode');
 const lookupButton = document.querySelector('#lookup-barcode');
@@ -87,7 +90,17 @@ async function loadProducts() {
       edit.textContent = 'Edit';
       edit.setAttribute('aria-label', 'Edit ' + product.name);
       edit.addEventListener('click', () => beginEdit(product));
-      action.append(edit);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'rounded-md px-2 py-1 font-medium text-red-700 hover:bg-red-50';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + product.name);
+      remove.addEventListener('click', () => {
+        if (!saving && window.confirm('Remove ' + product.name + ' from Inventory and Sales?')) {
+          changeArchivedProduct(product, remove, true);
+        }
+      });
+      action.append(edit, remove);
     }
     inventoryTable.hidden = products.length === 0;
     const lowStockCount = products.filter((product) => product.is_low_stock).length;
@@ -104,6 +117,57 @@ async function loadProducts() {
     inventoryStatus.textContent = 'Could not load products. ' + error.message;
   }
 }
+
+async function loadArchivedProducts() {
+  try {
+    const products = await requestProducts('/archived');
+    archivedProducts.replaceChildren();
+    for (const product of products) {
+      const row = document.createElement('li');
+      row.className = 'flex items-center justify-between gap-3 py-2 text-sm';
+      const name = document.createElement('span');
+      name.textContent = product.name;
+      const restore = document.createElement('button');
+      restore.type = 'button';
+      restore.className = 'rounded-md px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-50';
+      restore.textContent = 'Restore';
+      restore.setAttribute('aria-label', 'Restore ' + product.name);
+      restore.addEventListener('click', () => changeArchivedProduct(product, restore, false));
+      row.append(name, restore);
+      archivedProducts.append(row);
+    }
+    if (!products.length) {
+      const empty = document.createElement('li');
+      empty.className = 'py-2 text-sm text-stone-700';
+      empty.textContent = 'No removed products.';
+      archivedProducts.append(empty);
+    }
+  } catch (error) {
+    inventoryActionStatus.textContent = error.message;
+  }
+}
+
+async function changeArchivedProduct(product, button, remove) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await requestProducts('/' + product.id + (remove ? '' : '/restore'), {
+      method: remove ? 'DELETE' : 'PATCH',
+    });
+    if (remove && editingId === product.id) resetForm();
+    inventoryActionStatus.textContent = product.name + (remove ? ' was removed.' : ' was restored.');
+    await loadProducts();
+    if (archivePanel.open) await loadArchivedProducts();
+  } catch (error) {
+    inventoryActionStatus.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+archivePanel.addEventListener('toggle', () => {
+  if (archivePanel.open) loadArchivedProducts();
+});
 
 cancelButton.addEventListener('click', () => {
   resetForm();

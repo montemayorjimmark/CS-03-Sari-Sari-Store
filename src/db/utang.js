@@ -2,7 +2,10 @@ import { withWriteTransaction } from './database.js';
 import { SaleError } from './sales.js';
 
 export function createUtangStore(database) {
-  const list = database.prepare('SELECT * FROM utang_balances ORDER BY sale_id DESC');
+  const list = database.prepare(`
+    SELECT * FROM utang_balances
+    ORDER BY (balance_centavos > 0) DESC, created_at DESC, sale_id DESC
+  `);
   const find = database.prepare('SELECT * FROM utang_balances WHERE sale_id = ?');
   const payments = database.prepare(`
     SELECT id, amount_centavos, created_at

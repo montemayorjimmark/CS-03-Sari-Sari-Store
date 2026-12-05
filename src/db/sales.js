@@ -8,7 +8,9 @@ export class SaleError extends Error {
 }
 
 export function createSalesStore(database) {
-  const findProduct = database.prepare('SELECT * FROM products WHERE id = ?');
+  const findProduct = database.prepare(`
+    SELECT * FROM products WHERE id = ? AND id NOT IN (SELECT product_id FROM archived_products)
+  `);
   const insertSale = database.prepare('INSERT INTO sales (total_centavos) VALUES (?) RETURNING *');
   const insertItem = database.prepare(`
     INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_centavos)

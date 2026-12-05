@@ -5,6 +5,7 @@ const listStatus = document.querySelector('#utang-status');
 const detail = document.querySelector('#account-detail');
 const accountStatus = document.querySelector('#account-status');
 const customer = document.querySelector('#utang-customer');
+const saleDate = document.querySelector('#utang-sale-date');
 const total = document.querySelector('#utang-total');
 const upfront = document.querySelector('#utang-upfront');
 const balance = document.querySelector('#utang-balance');
@@ -15,6 +16,7 @@ const amountInput = document.querySelector('#payment-amount');
 const recordButton = document.querySelector('#record-payment');
 const paymentStatus = document.querySelector('#payment-status');
 const pendingPayments = new Map();
+const optionDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' });
 let account;
 let saving = false;
 
@@ -24,7 +26,7 @@ async function loadLedger() {
     const selected = saleInput.value;
     const options = [new Option('Choose a sale', '')];
     for (const sale of sales) {
-      const description = sale.customer_name + ' · Sale #' + sale.sale_id + ' · '
+      const description = optionDate.format(new Date(sale.created_at)) + ' · ' + sale.customer_name + ' · Sale #' + sale.sale_id + ' · '
         + (sale.balance_centavos > 0 ? formatPrice(sale.balance_centavos) + ' due' : 'Settled');
       options.push(new Option(description, sale.sale_id));
     }
@@ -39,6 +41,8 @@ async function loadLedger() {
 
 function showAccount(sale) {
   customer.textContent = sale.customer_name + ' · Sale #' + sale.sale_id;
+  saleDate.dateTime = sale.created_at;
+  saleDate.textContent = formatStoreDate(sale.created_at);
   total.textContent = formatPrice(sale.total_centavos);
   upfront.textContent = formatPrice(sale.initial_paid_centavos);
   balance.textContent = formatPrice(sale.balance_centavos);

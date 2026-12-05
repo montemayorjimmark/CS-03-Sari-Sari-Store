@@ -5,6 +5,7 @@ const storeDate = new Intl.DateTimeFormat('en-PH', {
 
 export async function getJson(path, options) {
   const response = await fetch(path, options);
+  if (response.status === 204) return undefined;
   const data = await response.json();
   if (!response.ok) {
     const error = new Error(data.error ?? 'The request could not be completed.');
