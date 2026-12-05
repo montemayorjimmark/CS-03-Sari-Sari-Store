@@ -1,3 +1,5 @@
+import { withWriteTransaction } from './database.js';
+
 export class SaleError extends Error {
   constructor(status, message) {
     super(message);
@@ -14,26 +16,50 @@ export function createSalesStore(database) {
   `);
   const deductStock = database.prepare('UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?');
   const recentSales = database.prepare('SELECT * FROM sales ORDER BY id DESC LIMIT 50');
+  const findUtang = database.prepare('SELECT * FROM utang_balances WHERE sale_id = ?');
+  const insertUtang = database.prepare(`
+    INSERT INTO utang_sales (sale_id, customer_name, initial_paid_centavos) VALUES (?, ?, ?)
+  `);
   const saleItemsById = database.prepare(`
     SELECT product_id, product_name, quantity, unit_price_centavos
     FROM sale_items WHERE sale_id = ? ORDER BY product_id
   `);
 
   function listRecentSales() {
-    return recentSales.all().map((sale) => ({
-      ...sale,
-      items: saleItemsById.all(sale.id).map((item) => ({ ...item })),
-    }));
+    return recentSales.all().map((sale) => {
+      const items = saleItemsById.all(sale.id).map((item) => ({ ...item }));
+      const utang = findUtang.get(sale.id);
+      return utang ? { ...sale, items, utang: { ...utang } } : { ...sale, items };
+    });
   }
 
   function recordCashSale(input) {
+    return saveSale(input, null);
+  }
+
+  function recordSale(input) {
+    const method = input?.payment_method;
+    if (method === undefined || method === 'cash') return recordCashSale(input);
+    if (method !== 'utang') throw new SaleError(400, 'Choose cash or utang.');
+
+    const customerName = typeof input.customer_name === 'string' ? input.customer_name.trim() : '';
+    const initialPaid = input.initial_paid_centavos === undefined ? 0 : input.initial_paid_centavos;
+    if (!customerName || customerName.length > 120) {
+      throw new SaleError(400, 'Enter a customer name of 1 to 120 characters for utang.');
+    }
+    if (!Number.isSafeInteger(initialPaid) || initialPaid < 0) {
+      throw new SaleError(400, 'Enter a valid amount paid upfront.');
+    }
+    return saveSale(input, { customerName, initialPaid });
+  }
+
+  function saveSale(input, credit) {
     const items = validateItems(input);
     const expectedTotal = input.expected_total_centavos;
     if (expectedTotal !== undefined && (!Number.isSafeInteger(expectedTotal) || expectedTotal < 1)) {
       throw new SaleError(400, 'Enter a valid expected total.');
     }
-    database.exec('BEGIN IMMEDIATE');
-    try {
+    return withWriteTransaction(database, () => {
       const saleItems = [];
       let total = 0;
       for (const { product_id, quantity } of items) {
@@ -57,6 +83,9 @@ export function createSalesStore(database) {
       if (expectedTotal !== undefined && total !== expectedTotal) {
         throw new SaleError(409, 'A price changed. Review the updated total before recording the sale.');
       }
+      if (credit && credit.initialPaid >= total) {
+        throw new SaleError(400, 'An utang sale needs an unpaid balance. Use cash for a fully paid sale.');
+      }
 
       const sale = insertSale.get(total);
       for (const item of saleItems) {
@@ -64,15 +93,15 @@ export function createSalesStore(database) {
         deductStock.run(item.quantity, item.product_id);
       }
 
-      database.exec('COMMIT');
+      if (credit) {
+        insertUtang.run(sale.id, credit.customerName, credit.initialPaid);
+        return { ...sale, items: saleItems, utang: { ...findUtang.get(sale.id) } };
+      }
       return { ...sale, items: saleItems };
-    } catch (error) {
-      database.exec('ROLLBACK');
-      throw error;
-    }
+    });
   }
 
-  return { listRecentSales, recordCashSale };
+  return { listRecentSales, recordCashSale, recordSale };
 }
 
 function validateItems(input) {

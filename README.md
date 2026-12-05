@@ -33,3 +33,15 @@ Send `low_stock_threshold` to set the alert limit for a product. The default for
 To record a cash sale, send `POST /api/sales` with a body such as `{"items":[{"product_id":1,"quantity":3}]}`. The server calculates prices from inventory and returns the saved sale and its line items with HTTP 201. It returns HTTP 400 for invalid input, 404 for a missing product, or 409 for insufficient stock. The sale and stock deduction are saved in one transaction.
 
 Open [Sales](http://localhost:3000/sales.html) to add products to a cash sale and review recent transactions. `GET /api/sales` returns the 50 most recent sales with their recorded line items, newest first. The sales page sends `expected_total_centavos` with a new sale, so a changed price returns HTTP 409 and gives the cashier a chance to review the updated total.
+
+### Utang API
+
+To record an unpaid sale, send `payment_method: "utang"`, `customer_name`, and optionally `initial_paid_centavos` with the usual `items` in `POST /api/sales`. The upfront amount defaults to zero and must be less than the sale total. The sale, stock deduction, and utang record are saved together. Omitting the payment method records an ordinary cash sale.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/utang` | List credit sales and remaining balances |
+| GET | `/api/utang/:id` | Read an utang sale and its payment history by sale ID |
+| POST | `/api/utang/:id/payments` | Record a partial or full payment |
+
+For a payment, send `amount_centavos` as a positive integer. An amount above the remaining balance returns HTTP 409. To safely retry the same payment, include the same optional `request_id` in both requests.

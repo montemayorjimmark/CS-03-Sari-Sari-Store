@@ -36,10 +36,46 @@ export function openDatabase(filename = defaultPath) {
         unit_price_centavos INTEGER NOT NULL CHECK (unit_price_centavos > 0),
         PRIMARY KEY (sale_id, product_id)
       ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS utang_sales (
+        sale_id INTEGER PRIMARY KEY REFERENCES sales(id),
+        customer_name TEXT NOT NULL CHECK (length(trim(customer_name)) BETWEEN 1 AND 120),
+        initial_paid_centavos INTEGER NOT NULL CHECK (initial_paid_centavos >= 0)
+      ) STRICT;
+
+      CREATE TABLE IF NOT EXISTS utang_payments (
+        id INTEGER PRIMARY KEY,
+        sale_id INTEGER NOT NULL REFERENCES utang_sales(sale_id),
+        amount_centavos INTEGER NOT NULL CHECK (amount_centavos > 0),
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        request_id TEXT,
+        UNIQUE (sale_id, request_id)
+      ) STRICT;
+
+      CREATE VIEW IF NOT EXISTS utang_balances AS
+        SELECT credit.sale_id, credit.customer_name, sale.created_at, sale.total_centavos,
+          credit.initial_paid_centavos,
+          sale.total_centavos - credit.initial_paid_centavos - COALESCE((
+            SELECT SUM(payment.amount_centavos) FROM utang_payments AS payment
+            WHERE payment.sale_id = credit.sale_id
+          ), 0) AS balance_centavos
+        FROM utang_sales AS credit JOIN sales AS sale ON sale.id = credit.sale_id;
     `);
     return database;
   } catch (error) {
     database.close();
+    throw error;
+  }
+}
+
+export function withWriteTransaction(database, write) {
+  database.exec('BEGIN IMMEDIATE');
+  try {
+    const result = write();
+    database.exec('COMMIT');
+    return result;
+  } catch (error) {
+    database.exec('ROLLBACK');
     throw error;
   }
 }

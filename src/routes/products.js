@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { ProductInputError } from '../db/products.js';
 
 export function createProductRouter(products) {
   const router = Router();
@@ -30,19 +29,4 @@ export function createProductRouter(products) {
   });
 
   return router;
-}
-
-export function handleApiError(error, _request, response, next) {
-  if (response.headersSent) return next(error);
-  if (error instanceof ProductInputError) {
-    return response.status(400).json({ error: error.message });
-  }
-  if (error.type === 'entity.parse.failed') {
-    return response.status(400).json({ error: 'Send a valid JSON request body.' });
-  }
-  if (error.type === 'entity.too.large') {
-    return response.status(413).json({ error: 'The request body is too large.' });
-  }
-  console.error(error);
-  response.status(500).json({ error: 'The server could not complete the request.' });
 }
