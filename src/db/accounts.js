@@ -27,6 +27,15 @@ function publicUser({ id, username, display_name, role }) {
   return { id, username, display_name, role };
 }
 
+export async function hashAccountPassword(password) {
+  if (typeof password !== 'string' || password.length < 12 || password.length > 128) {
+    throw new AccountError(400, 'Use a password of 12-128 characters.');
+  }
+  const salt = randomBytes(16).toString('hex');
+  const hash = await derive(password, salt, 64, scryptOptions);
+  return { salt, hash: hash.toString('hex') };
+}
+
 export function createAccountsStore(database, { now = Date.now } = {}) {
   const findUser = database.prepare('SELECT * FROM users WHERE username = ?');
   const listUsers = database.prepare('SELECT id, username, display_name, role FROM users ORDER BY username');
@@ -54,15 +63,11 @@ export function createAccountsStore(database, { now = Date.now } = {}) {
     }
     if (!displayName || displayName.length > 100) throw new AccountError(400, 'Enter a display name up to 100 characters.');
     if (role !== 'owner' && role !== 'helper') throw new AccountError(400, 'Choose Owner or Helper.');
-    if (typeof password !== 'string' || password.length < 12 || password.length > 128) {
-      throw new AccountError(400, 'Use a password of 12–128 characters.');
-    }
-    const salt = randomBytes(16).toString('hex');
-    const passwordHash = await derive(password, salt, 64, scryptOptions);
+    const { salt, hash } = await hashAccountPassword(password);
     return withWriteTransaction(database, () => {
       if (firstOwner && findOwner.get()) throw new AccountError(409, 'An owner account already exists.');
       if (findUser.get(username)) throw new AccountError(409, 'That username is already in use.');
-      return publicUser(insertUser.get(username, displayName, role, salt, passwordHash.toString('hex')));
+      return publicUser(insertUser.get(username, displayName, role, salt, hash));
     });
   }
 

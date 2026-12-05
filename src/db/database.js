@@ -29,6 +29,10 @@ export function openDatabase(filename = defaultPath) {
         expires_at INTEGER NOT NULL
       ) STRICT;
 
+      CREATE TABLE IF NOT EXISTS demo_seed_runs (
+        name TEXT PRIMARY KEY
+      ) STRICT;
+
       CREATE TABLE IF NOT EXISTS products (
         id INTEGER PRIMARY KEY,
         name TEXT NOT NULL CHECK (length(trim(name)) > 0),

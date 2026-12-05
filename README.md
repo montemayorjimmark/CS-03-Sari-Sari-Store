@@ -29,6 +29,21 @@ The server creates a local SQLite database at `data/store.sqlite` on startup. Ev
 
 An owner can create an Owner or Helper account on the **Accounts** page. The API uses `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, and the owner-only `GET` and `POST /api/auth/users`. Passwords use salted scrypt hashes, and the SQLite session table stores hashes of session tokens.
 
+### Demo data for the defense
+
+Set `DEMO_ACCOUNT_PASSWORD` in the local `.env` to a password of at least 12 characters, then run `npm run seed`. Use `demo-owner-01` or `demo-helper-01` with that password to sign in. Share demo credentials privately with the panel. Use this seed on a demo database.
+
+| Data | Records added |
+| --- | ---: |
+| Demo owners | 20 |
+| Demo helpers | 20 |
+| Products | 20 |
+| Sales and sale items | 40 each |
+| Utang sales | 20 |
+| Subsequent utang payments | 20 |
+
+The seed uses familiar product names with fictional prices and customers. Its sales and payments cover the seven Manila calendar days ending on the first seed date. Run it again on the same database and it skips the completed seed, preserving any edits, deletions, or existing records. Owners can continue adding products and accounts manually.
+
 Use the home page to add, list, and edit products. The page uses these JSON endpoints:
 
 | Method | Path | Purpose |
