@@ -27,3 +27,5 @@ Use the home page to add, list, and edit products. The page uses these JSON endp
 | PUT | `/api/products/:id` | Update a product |
 
 For POST and PUT, send `name`, `price_centavos`, and `stock_quantity`. For example, a product priced at ₱13.50 with five units in stock uses `{"name":"Instant noodles","price_centavos":1350,"stock_quantity":5}`.
+
+Send `low_stock_threshold` to set the alert limit for a product. The default for new products is five units. An update can omit the threshold to keep the existing value. The API returns `is_low_stock: true` when stock is at or below the threshold. Zero units display as **Out of stock**.

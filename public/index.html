@@ -26,6 +26,10 @@
               <label class="block text-sm font-medium" for="product-stock">Stock quantity</label>
               <input class="mt-1 w-full rounded-md border border-stone-400 px-3 py-2" id="product-stock" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" value="0" required>
             </div>
+            <div>
+              <label class="block text-sm font-medium" for="product-threshold">Low-stock threshold</label>
+              <input class="mt-1 w-full rounded-md border border-stone-400 px-3 py-2" id="product-threshold" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" value="5" required>
+            </div>
             <div class="flex flex-wrap items-center gap-3">
               <button id="save-product" class="rounded-md bg-emerald-800 px-4 py-2 font-medium text-white hover:bg-emerald-900 disabled:opacity-60">Add product</button>
               <button id="cancel-edit" class="rounded-md border border-stone-400 px-3 py-2 disabled:opacity-60" type="button" hidden>Cancel</button>

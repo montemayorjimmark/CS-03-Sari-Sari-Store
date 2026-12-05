@@ -33,8 +33,30 @@ test('invalid product input is rejected without writing a record', (context) => 
     { price_centavos: 2.5 },
     { stock_quantity: -1 },
     { stock_quantity: '8' },
+    { low_stock_threshold: -1 },
+    { low_stock_threshold: null },
+    { low_stock_threshold: 1.5 },
   ]) {
     assert.throws(() => products.create({ ...valid, ...invalid }), ProductInputError);
   }
   assert.deepEqual(products.list(), []);
+});
+
+test('stock alerts appear at the threshold and clear after restocking', (context) => {
+  const database = openDatabase(':memory:');
+  context.after(() => database.close());
+  const products = createProductStore(database);
+  const details = { name: 'Instant noodles', price_centavos: 1500 };
+
+  const atThreshold = products.create({ ...details, stock_quantity: 3, low_stock_threshold: 3 });
+  assert.equal(atThreshold.is_low_stock, true);
+
+  const restocked = products.update(atThreshold.id, { ...details, stock_quantity: 4 });
+  assert.equal(restocked.low_stock_threshold, 3);
+  assert.equal(restocked.is_low_stock, false);
+  assert.equal(products.list()[0].is_low_stock, false);
+
+  const soldOut = products.update(atThreshold.id, { ...details, stock_quantity: 0, low_stock_threshold: 0 });
+  assert.equal(soldOut.low_stock_threshold, 0);
+  assert.equal(products.find(atThreshold.id).is_low_stock, true);
 });

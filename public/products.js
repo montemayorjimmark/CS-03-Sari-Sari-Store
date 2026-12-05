@@ -3,6 +3,7 @@ const heading = document.querySelector('#product-form-heading');
 const nameInput = document.querySelector('#product-name');
 const priceInput = document.querySelector('#product-price');
 const stockInput = document.querySelector('#product-stock');
+const thresholdInput = document.querySelector('#product-threshold');
 const saveButton = document.querySelector('#save-product');
 const cancelButton = document.querySelector('#cancel-edit');
 const formStatus = document.querySelector('#form-status');
@@ -30,6 +31,7 @@ function beginEdit(product) {
   nameInput.value = product.name;
   priceInput.value = (product.price_centavos / 100).toFixed(2);
   stockInput.value = product.stock_quantity;
+  thresholdInput.value = product.low_stock_threshold;
   nameInput.focus();
 }
 
@@ -48,10 +50,19 @@ async function loadProducts() {
     inventoryRows.replaceChildren();
     for (const product of products) {
       const row = inventoryRows.insertRow();
-      for (const value of [product.name, peso.format(product.price_centavos / 100), product.stock_quantity]) {
+      for (const value of [product.name, peso.format(product.price_centavos / 100)]) {
         const cell = row.insertCell();
         cell.className = 'px-2 py-3 break-words';
         cell.textContent = value;
+      }
+      const stock = row.insertCell();
+      stock.className = 'px-2 py-3';
+      stock.textContent = product.stock_quantity;
+      if (product.is_low_stock) {
+        const alert = document.createElement('span');
+        alert.className = 'mt-1 block w-fit rounded-sm bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-950';
+        alert.textContent = product.stock_quantity === 0 ? 'Out of stock' : 'Low stock';
+        stock.append(alert);
       }
       const action = row.insertCell();
       action.className = 'py-2 pl-2 text-right';
@@ -64,7 +75,16 @@ async function loadProducts() {
       action.append(edit);
     }
     inventoryTable.hidden = products.length === 0;
-    inventoryStatus.textContent = products.length === 0 ? 'No products yet.' : '';
+    const lowStockCount = products.filter((product) => product.is_low_stock).length;
+    if (products.length === 0) {
+      inventoryStatus.textContent = 'No products yet.';
+    } else if (lowStockCount === 1) {
+      inventoryStatus.textContent = '1 product needs restocking.';
+    } else if (lowStockCount > 1) {
+      inventoryStatus.textContent = lowStockCount + ' products need restocking.';
+    } else {
+      inventoryStatus.textContent = '';
+    }
   } catch (error) {
     inventoryStatus.textContent = 'Could not load products. ' + error.message;
   }
@@ -83,6 +103,7 @@ form.addEventListener('submit', async (event) => {
     name: nameInput.value,
     price_centavos: Math.round(priceInput.valueAsNumber * 100),
     stock_quantity: stockInput.valueAsNumber,
+    low_stock_threshold: thresholdInput.valueAsNumber,
   };
 
   saving = true;
