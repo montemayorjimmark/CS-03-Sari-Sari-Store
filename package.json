@@ -11,6 +11,7 @@
     "start": "node src/server.js",
     "dev": "node --watch --env-file=.env src/server.js",
     "test": "node --test",
+    "setup:owner": "node --env-file-if-exists=.env src/db/setup-owner.js",
     "build:css": "tailwindcss -i ./src/styles.css -o ./public/styles.css --minify",
     "postinstall": "npm run build:css"
   },

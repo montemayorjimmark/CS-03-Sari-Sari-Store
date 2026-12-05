@@ -9,29 +9,53 @@ import { createSalesRouter } from './routes/sales.js';
 import { createUtangRouter } from './routes/utang.js';
 import { createReportsRouter } from './routes/reports.js';
 import { BarcodeLookupError, createBarcodeLookup } from './services/barcode.js';
+import { AccountError, createAccountsStore } from './db/accounts.js';
+import { attachUser, createAccountsRouter, requireOwner, requireUser, restrictCrossOriginWrites } from './routes/accounts.js';
 
-export function createApp(database, { lookupBarcode = createBarcodeLookup() } = {}) {
+export function createApp(database, {
+  lookupBarcode = createBarcodeLookup(),
+  secureCookies = process.env.NODE_ENV === 'production',
+} = {}) {
   const app = express();
   const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
+  const accounts = createAccountsStore(database);
 
   app.use(express.json());
+  app.use(attachUser(accounts));
+  app.use('/api', (_request, response, next) => {
+    response.set('Cache-Control', 'no-store');
+    next();
+  }, restrictCrossOriginWrites);
   app.get('/api/health', (_request, response) => {
     response.json({ status: 'ok' });
   });
-  app.get('/api/barcodes/:code', async (request, response) => {
+  app.use('/api/auth', createAccountsRouter(accounts, { secureCookies }));
+  app.use('/api', requireUser);
+  app.get('/api/barcodes/:code', requireOwner, async (request, response) => {
     const product = await lookupBarcode(request.params.code);
     if (!product) {
       return response.status(404).json({ error: 'No product name found. Enter it manually.' });
     }
     response.json(product);
   });
-  app.use('/api/products', createProductRouter(createProductStore(database)));
+  app.use('/api/products', (request, response, next) => {
+    if (['GET', 'HEAD'].includes(request.method)) return next();
+    requireOwner(request, response, next);
+  }, createProductRouter(createProductStore(database)));
   app.use('/api/sales', createSalesRouter(createSalesStore(database)));
   app.use('/api/utang', createUtangRouter(createUtangStore(database)));
-  app.use('/api/reports', createReportsRouter(createReportsStore(database)));
+  app.use('/api/reports', requireOwner, createReportsRouter(createReportsStore(database)));
   app.use('/api', handleApiError);
   app.get('/vendor/chart.js', (_request, response) => {
     response.sendFile(fileURLToPath(new URL('../node_modules/chart.js/dist/chart.umd.min.js', import.meta.url)));
+  });
+  app.get(['/', '/index.html', '/sales.html', '/utang.html', '/reports.html', '/accounts.html'], (request, response, next) => {
+    response.set('Cache-Control', 'no-store');
+    if (!request.user) return response.redirect('/login.html');
+    if (request.user.role !== 'owner' && ['/reports.html', '/accounts.html'].includes(request.path.toLowerCase())) {
+      return response.redirect('/');
+    }
+    next();
   });
   app.use(express.static(publicDirectory));
 
@@ -40,7 +64,7 @@ export function createApp(database, { lookupBarcode = createBarcodeLookup() } = 
 
 function handleApiError(error, _request, response, next) {
   if (response.headersSent) return next(error);
-  if (error instanceof SaleError || error instanceof BarcodeLookupError) {
+  if (error instanceof SaleError || error instanceof BarcodeLookupError || error instanceof AccountError) {
     return response.status(error.status).json({ error: error.message });
   }
   if (error instanceof ProductInputError || error instanceof ReportPeriodError) {

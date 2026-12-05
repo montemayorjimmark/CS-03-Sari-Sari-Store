@@ -5,10 +5,6 @@ import { join } from 'node:path';
 
 export function createReportsRouter(reports) {
   const router = Router();
-  router.use((_request, response, next) => {
-    response.set('Cache-Control', 'no-store');
-    next();
-  });
   router.get('/sales', (request, response) => {
     response.json(reports.getSalesReport(request.query.period, request.query.date));
   });

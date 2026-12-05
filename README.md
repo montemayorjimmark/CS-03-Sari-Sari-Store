@@ -8,14 +8,26 @@ Use Node.js 22.13 or newer. From the project folder in PowerShell, run:
 
 ```powershell
 Copy-Item .env.example .env
+npm run setup:owner
 npm start
 ```
 
-`npm start` installs the dependencies, builds the Tailwind stylesheet, and starts the app. Open `http://localhost:3000` for the home page or `http://localhost:3000/api/health` for the server status. Change `PORT` in `.env` if needed for `npm run dev`.
+Before running `npm run setup:owner` on a fresh database, fill `INITIAL_OWNER_USERNAME`, `INITIAL_OWNER_NAME`, and `INITIAL_OWNER_PASSWORD` in the local `.env`. Use a unique password with at least 12 characters. The command can create only the first owner. You can clear the three setup values after the account has been saved.
+
+`npm start` installs the dependencies, builds the Tailwind stylesheet, and starts the app. Open `http://localhost:3000` to sign in or `http://localhost:3000/api/health` for the server status. Change `PORT` in `.env` if needed for `npm run dev`. Production hosting uses HTTPS and `NODE_ENV=production` so session cookies are marked Secure.
 
 After installing dependencies, use `npm run dev` to restart the server when source files change, `npm run build:css` to rebuild the stylesheet, and `npm test` to check that the home page and health endpoint respond.
 
 The server creates a local SQLite database at `data/store.sqlite` on startup. Every clone has its own database file, which Git ignores. Product prices are stored as whole centavos so currency calculations use integers.
+
+### Store accounts
+
+| Role | Access |
+| --- | --- |
+| Owner | View and edit inventory, look up barcodes, record sales and utang payments, view reports, and create staff accounts. |
+| Helper | View inventory, record sales, and review and collect utang balances. |
+
+An owner can create an Owner or Helper account on the **Accounts** page. The API uses `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, and the owner-only `GET` and `POST /api/auth/users`. Passwords use salted scrypt hashes, and the SQLite session table stores hashes of session tokens.
 
 Use the home page to add, list, and edit products. The page uses these JSON endpoints:
 

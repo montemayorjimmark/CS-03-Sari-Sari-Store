@@ -80,7 +80,7 @@ async function loadProducts() {
         stock.append(alert);
       }
       const action = row.insertCell();
-      action.className = 'py-2 pl-2 text-right';
+      action.className = 'owner-only py-2 pl-2 text-right';
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'rounded-md px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-50';

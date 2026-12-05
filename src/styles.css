@@ -7,3 +7,15 @@
 @source "../public/utang.js";
 @source "../public/reports.html";
 @source "../public/reports.js";
+@source "../public/login.html";
+@source "../public/accounts.html";
+@source "../public/accounts.js";
+@source "../public/session.js";
+
+:root:not([data-store-role="owner"]) .owner-only {
+  display: none;
+}
+
+:root:not([data-store-role="owner"]) .inventory-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
