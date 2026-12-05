@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sales | Sari-Sari Store</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/sales.js"></script>
+  </head>
+  <body class="bg-stone-50 text-stone-900">
+    <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <h1 class="text-2xl font-semibold sm:text-3xl">Sales</h1>
+      <nav class="mt-3 flex gap-4 text-sm font-medium" aria-label="Store">
+        <a href="/" class="text-emerald-800 hover:underline">Inventory</a>
+        <a href="/sales.html" class="text-stone-900 underline underline-offset-4" aria-current="page">Sales</a>
+      </nav>
+      <div class="mt-7 grid items-start gap-5 lg:grid-cols-2">
+        <section class="rounded-xl border border-stone-200 bg-white p-5" aria-labelledby="cash-sale-heading">
+          <h2 id="cash-sale-heading" class="text-lg font-semibold">New cash sale</h2>
+          <form id="sale-item-form" class="mt-4 flex flex-wrap items-end gap-3">
+            <div class="min-w-0 grow basis-48">
+              <label for="sale-product" class="block text-sm font-medium">Product</label>
+              <select id="sale-product" class="mt-1 w-full rounded-md border border-stone-400 px-3 py-2" required disabled>
+                <option value="">Loading products</option>
+              </select>
+            </div>
+            <div class="w-24">
+              <label for="sale-quantity" class="block text-sm font-medium">Quantity</label>
+              <input id="sale-quantity" class="mt-1 w-full rounded-md border border-stone-400 px-3 py-2" type="number" min="1" step="1" inputmode="numeric" value="1" required>
+            </div>
+            <button id="add-sale-item" class="rounded-md border border-stone-400 px-3 py-2 font-medium disabled:opacity-60" disabled>Add item</button>
+          </form>
+          <p id="sale-product-status" class="mt-2 text-sm text-stone-700" role="status"></p>
+          <p id="sale-cart-empty" class="mt-4 text-sm text-stone-700">No items in this sale yet.</p>
+          <ul id="sale-cart" class="mt-4 divide-y divide-stone-200" aria-label="Items in this sale"></ul>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
+            <div class="font-semibold">Total <output id="sale-total" class="ml-2 tabular-nums">₱0.00</output></div>
+            <button id="record-sale" class="rounded-md bg-emerald-800 px-4 py-2 font-medium text-white hover:bg-emerald-900 disabled:opacity-60" type="button" disabled>Record cash sale</button>
+          </div>
+          <p id="sale-status" class="mt-3 text-sm" role="status"></p>
+        </section>
+        <section class="rounded-xl border border-stone-200 bg-white p-5" aria-labelledby="history-heading">
+          <h2 id="history-heading" class="text-lg font-semibold">Recent sales</h2>
+          <p id="history-status" class="mt-2 text-sm text-stone-700" role="status">Loading sales.</p>
+          <ul id="sale-history" class="divide-y divide-stone-200"></ul>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

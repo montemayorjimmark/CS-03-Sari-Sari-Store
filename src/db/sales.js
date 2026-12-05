@@ -13,9 +13,25 @@ export function createSalesStore(database) {
     VALUES (?, ?, ?, ?, ?)
   `);
   const deductStock = database.prepare('UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?');
+  const recentSales = database.prepare('SELECT * FROM sales ORDER BY id DESC LIMIT 50');
+  const saleItemsById = database.prepare(`
+    SELECT product_id, product_name, quantity, unit_price_centavos
+    FROM sale_items WHERE sale_id = ? ORDER BY product_id
+  `);
+
+  function listRecentSales() {
+    return recentSales.all().map((sale) => ({
+      ...sale,
+      items: saleItemsById.all(sale.id).map((item) => ({ ...item })),
+    }));
+  }
 
   function recordCashSale(input) {
     const items = validateItems(input);
+    const expectedTotal = input.expected_total_centavos;
+    if (expectedTotal !== undefined && (!Number.isSafeInteger(expectedTotal) || expectedTotal < 1)) {
+      throw new SaleError(400, 'Enter a valid expected total.');
+    }
     database.exec('BEGIN IMMEDIATE');
     try {
       const saleItems = [];
@@ -38,6 +54,10 @@ export function createSalesStore(database) {
         });
       }
 
+      if (expectedTotal !== undefined && total !== expectedTotal) {
+        throw new SaleError(409, 'A price changed. Review the updated total before recording the sale.');
+      }
+
       const sale = insertSale.get(total);
       for (const item of saleItems) {
         insertItem.run(sale.id, item.product_id, item.product_name, item.quantity, item.unit_price_centavos);
@@ -52,7 +72,7 @@ export function createSalesStore(database) {
     }
   }
 
-  return { recordCashSale };
+  return { listRecentSales, recordCashSale };
 }
 
 function validateItems(input) {

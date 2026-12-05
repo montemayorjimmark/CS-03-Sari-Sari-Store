@@ -1,3 +1,5 @@
 @import "tailwindcss";
 @source "../public/index.html";
 @source "../public/products.js";
+@source "../public/sales.html";
+@source "../public/sales.js";
