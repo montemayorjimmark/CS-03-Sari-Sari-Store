@@ -8,14 +8,22 @@ import { createProductRouter } from './routes/products.js';
 import { createSalesRouter } from './routes/sales.js';
 import { createUtangRouter } from './routes/utang.js';
 import { createReportsRouter } from './routes/reports.js';
+import { BarcodeLookupError, createBarcodeLookup } from './services/barcode.js';
 
-export function createApp(database) {
+export function createApp(database, { lookupBarcode = createBarcodeLookup() } = {}) {
   const app = express();
   const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
 
   app.use(express.json());
   app.get('/api/health', (_request, response) => {
     response.json({ status: 'ok' });
+  });
+  app.get('/api/barcodes/:code', async (request, response) => {
+    const product = await lookupBarcode(request.params.code);
+    if (!product) {
+      return response.status(404).json({ error: 'No product name found. Enter it manually.' });
+    }
+    response.json(product);
   });
   app.use('/api/products', createProductRouter(createProductStore(database)));
   app.use('/api/sales', createSalesRouter(createSalesStore(database)));
@@ -32,7 +40,7 @@ export function createApp(database) {
 
 function handleApiError(error, _request, response, next) {
   if (response.headersSent) return next(error);
-  if (error instanceof SaleError) {
+  if (error instanceof SaleError || error instanceof BarcodeLookupError) {
     return response.status(error.status).json({ error: error.message });
   }
   if (error instanceof ProductInputError || error instanceof ReportPeriodError) {

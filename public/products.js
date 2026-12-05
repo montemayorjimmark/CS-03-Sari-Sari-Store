@@ -1,3 +1,5 @@
+import { formatPrice, getJson } from './store-client.js';
+
 const form = document.querySelector('#product-form');
 const heading = document.querySelector('#product-form-heading');
 const nameInput = document.querySelector('#product-name');
@@ -10,19 +12,30 @@ const formStatus = document.querySelector('#form-status');
 const inventoryTable = document.querySelector('#inventory-table');
 const inventoryRows = document.querySelector('#inventory-rows');
 const inventoryStatus = document.querySelector('#inventory-status');
-const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+const barcodeForm = document.querySelector('#barcode-form');
+const barcodeInput = document.querySelector('#product-barcode');
+const lookupButton = document.querySelector('#lookup-barcode');
+const barcodeStatus = document.querySelector('#barcode-status');
 let editingId = null;
 let saving = false;
+let currentLookup = 0;
 
-async function requestProducts(path = '', options) {
-  const response = await fetch('/api/products' + path, options);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? 'The request could not be completed.');
-  return data;
+function requestProducts(path = '', options) {
+  return getJson('/api/products' + path, options);
+}
+
+function clearLookup() {
+  currentLookup++;
+  barcodeForm.reset();
+  barcodeStatus.textContent = '';
+  lookupButton.disabled = false;
+  barcodeInput.readOnly = false;
 }
 
 function beginEdit(product) {
   if (saving) return;
+  clearLookup();
+  barcodeForm.hidden = true;
   editingId = product.id;
   heading.textContent = 'Edit product';
   saveButton.textContent = 'Save changes';
@@ -37,6 +50,8 @@ function beginEdit(product) {
 
 function resetForm() {
   editingId = null;
+  clearLookup();
+  barcodeForm.hidden = false;
   form.reset();
   heading.textContent = 'Add product';
   saveButton.textContent = 'Add product';
@@ -50,7 +65,7 @@ async function loadProducts() {
     inventoryRows.replaceChildren();
     for (const product of products) {
       const row = inventoryRows.insertRow();
-      for (const value of [product.name, peso.format(product.price_centavos / 100)]) {
+      for (const value of [product.name, formatPrice(product.price_centavos)]) {
         const cell = row.insertCell();
         cell.className = 'px-2 py-3 break-words';
         cell.textContent = value;
@@ -95,6 +110,40 @@ cancelButton.addEventListener('click', () => {
   formStatus.textContent = '';
 });
 
+barcodeForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (lookupButton.disabled || saving || editingId !== null) return;
+  const barcode = barcodeInput.value.trim();
+  if (!/^(?:\d{8}|\d{12,14})$/.test(barcode)) {
+    barcodeStatus.textContent = 'Enter an 8, 12, 13, or 14-digit barcode.';
+    return;
+  }
+  const request = ++currentLookup;
+  const previousName = nameInput.value;
+  lookupButton.disabled = true;
+  barcodeInput.readOnly = true;
+  barcodeStatus.textContent = 'Looking up barcode.';
+  try {
+    const product = await getJson('/api/barcodes/' + barcode);
+    if (request !== currentLookup || saving) return;
+    if (previousName === nameInput.value) {
+      nameInput.value = product.name;
+      barcodeStatus.textContent = 'Product name filled in. Enter the price and stock.';
+    } else {
+      barcodeStatus.textContent = 'Found ' + product.name + '. Your typed name was kept.';
+    }
+  } catch (error) {
+    if (request === currentLookup && !saving) {
+      barcodeStatus.textContent = error.status ? error.message : 'Could not look up the barcode. Enter the product name manually.';
+    }
+  } finally {
+    if (request === currentLookup) {
+      lookupButton.disabled = false;
+      barcodeInput.readOnly = false;
+    }
+  }
+});
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (saving) return;
@@ -107,6 +156,7 @@ form.addEventListener('submit', async (event) => {
   };
 
   saving = true;
+  if (lookupButton.disabled) clearLookup();
   saveButton.disabled = true;
   cancelButton.disabled = true;
   formStatus.textContent = 'Saving…';
