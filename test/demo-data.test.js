@@ -18,8 +18,13 @@ test('demo seed adds the required records once and keeps local changes', async (
   assert.equal(count('utang_sales'), 20);
   assert.equal(count('utang_payments'), 20);
   const accounts = createAccountsStore(database);
-  assert.equal((await accounts.signIn({ username: 'demo-owner-01', password })).user.role, 'owner');
-  assert.equal((await accounts.signIn({ username: 'demo-helper-01', password })).user.role, 'helper');
+  const owner = await accounts.signIn({ username: 'maki1', password });
+  assert.equal(owner.user.role, 'owner');
+  assert.equal(owner.user.display_name, 'Maki 1');
+  assert.equal((await accounts.signIn({ username: 'tol1', password })).user.role, 'helper');
+  assert.equal((await accounts.signIn({ username: 'tian1', password })).user.role, 'helper');
+  assert.equal(accounts.list().filter(({ username }) => /^tol\d+$/.test(username)).length, 10);
+  assert.equal(accounts.list().filter(({ username }) => /^tian\d+$/.test(username)).length, 10);
   const credit = database.prepare("SELECT * FROM utang_balances WHERE customer_name = 'Demo Customer 06'").get();
   assert.equal(credit.total_centavos, 10000);
   assert.equal(credit.initial_paid_centavos, 6000);
@@ -28,7 +33,7 @@ test('demo seed adds the required records once and keeps local changes', async (
   assert.equal(database.prepare("SELECT stock_quantity FROM products WHERE name = 'Matchbox'").get().stock_quantity, 0);
   assert.equal(database.prepare("SELECT stock_quantity FROM products WHERE name = 'Existing item'").get().stock_quantity, 8);
 
-  database.exec("DELETE FROM users WHERE username = 'demo-helper-02'");
+  database.exec("DELETE FROM users WHERE username = 'tian1'");
   database.exec("UPDATE products SET stock_quantity = 12 WHERE name = 'Matchbox'");
   assert.equal(await seedDemoData(database), false);
   assert.equal(count('users'), 39);

@@ -33,7 +33,7 @@ Owners can deactivate other accounts. This signs those users out and blocks new 
 
 ### Demo data for the defense
 
-Set `DEMO_ACCOUNT_PASSWORD` in the local `.env` to a password of at least 12 characters, then run `npm run seed`. Use `demo-owner-01` or `demo-helper-01` with that password to sign in. Share demo credentials privately with the panel. Use this seed on a demo database.
+On a fresh demo database, set `DEMO_ACCOUNT_PASSWORD` in `.env` to a password of at least 12 characters, then run `npm run seed`. Use `maki1` through `maki20` for Owners and `tol1` through `tol10` plus `tian1` through `tian10` for Helpers. All seeded accounts use the configured demo password. Share demo credentials privately with the panel.
 
 | Data | Records added |
 | --- | ---: |

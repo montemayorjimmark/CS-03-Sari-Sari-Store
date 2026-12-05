@@ -29,18 +29,22 @@ const seedName = 'cs03-defense';
 const hour = 60 * 60 * 1000;
 const sampleNumber = (index) => String(index + 1).padStart(2, '0');
 
+export function demoAccountIdentity(role, index) {
+  const owner = role === 'owner';
+  const label = owner ? 'Maki' : index % 2 === 0 ? 'Tol' : 'Tian';
+  const number = owner ? index + 1 : Math.floor(index / 2) + 1;
+  return { username: label.toLowerCase() + number, displayName: label + ' ' + number, role };
+}
+
 async function prepareDemoAccounts(password) {
   const users = [];
   for (let index = 0; index < 20; index += 2) {
     const batch = [];
     for (const role of ['owner', 'helper']) {
       for (const offset of [0, 1]) {
-        const number = sampleNumber(index + offset);
-        const name = role === 'owner' ? 'Demo Owner' : 'Demo Helper';
+        const identity = demoAccountIdentity(role, index + offset);
         batch.push(hashAccountPassword(password).then(({ salt, hash }) => ({
-          username: 'demo-' + role + '-' + number,
-          displayName: name + ' ' + number,
-          role,
+          ...identity,
           salt,
           hash,
         })));
