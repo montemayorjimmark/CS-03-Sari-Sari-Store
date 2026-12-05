@@ -16,3 +16,14 @@ npm start
 After installing dependencies, use `npm run dev` to restart the server when source files change, `npm run build:css` to rebuild the stylesheet, and `npm test` to check that the home page and health endpoint respond.
 
 The server creates a local SQLite database at `data/store.sqlite` on startup. Every clone has its own database file, which Git ignores. Product prices are stored as whole centavos so currency calculations use integers.
+
+Use the home page to add, list, and edit products. The page uses these JSON endpoints:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/products` | List products |
+| GET | `/api/products/:id` | Look up a product |
+| POST | `/api/products` | Add a product |
+| PUT | `/api/products/:id` | Update a product |
+
+For POST and PUT, send `name`, `price_centavos`, and `stock_quantity`. For example, a product priced at ₱13.50 with five units in stock uses `{"name":"Instant noodles","price_centavos":1350,"stock_quantity":5}`.

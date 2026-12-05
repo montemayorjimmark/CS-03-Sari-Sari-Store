@@ -2,10 +2,15 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { createApp } from '../src/app.js';
+import { openDatabase } from '../src/db/database.js';
 
 test('the server serves the home page and health endpoint', async (context) => {
-  const server = createApp().listen(0, '127.0.0.1');
-  context.after(() => new Promise((resolve) => server.close(resolve)));
+  const database = openDatabase(':memory:');
+  const server = createApp(database).listen(0, '127.0.0.1');
+  context.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    database.close();
+  });
   await once(server, 'listening');
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
