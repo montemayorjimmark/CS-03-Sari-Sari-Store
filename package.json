@@ -1,0 +1,23 @@
+{
+  "name": "cs-03-sari-sari-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "prestart": "npm install",
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file=.env src/server.js",
+    "test": "node --test",
+    "build:css": "tailwindcss -i ./src/styles.css -o ./public/styles.css --minify",
+    "postinstall": "npm run build:css"
+  },
+  "dependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "chart.js": "^4.5.0",
+    "express": "^5.1.0",
+    "tailwindcss": "^4.1.0"
+  }
+}
