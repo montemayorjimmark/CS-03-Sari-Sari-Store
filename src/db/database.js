@@ -52,6 +52,9 @@ export function openDatabase(filename = defaultPath) {
         UNIQUE (sale_id, request_id)
       ) STRICT;
 
+      CREATE INDEX IF NOT EXISTS sales_by_date ON sales(created_at);
+      CREATE INDEX IF NOT EXISTS utang_payments_by_date ON utang_payments(created_at);
+
       CREATE VIEW IF NOT EXISTS utang_balances AS
         SELECT credit.sale_id, credit.customer_name, sale.created_at, sale.total_centavos,
           credit.initial_paid_centavos,

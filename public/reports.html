@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reports | Sari-Sari Store</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script defer src="/vendor/chart.js"></script>
+    <script type="module" src="/reports.js"></script>
+  </head>
+  <body class="bg-stone-50 text-stone-900">
+    <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <h1 class="text-2xl font-semibold sm:text-3xl">Sales Reports</h1>
+      <nav class="mt-3 flex flex-wrap gap-4 text-sm font-medium" aria-label="Store">
+        <a href="/" class="text-emerald-800 hover:underline">Inventory</a>
+        <a href="/sales.html" class="text-emerald-800 hover:underline">Sales</a>
+        <a href="/utang.html" class="text-emerald-800 hover:underline">Utang Ledger</a>
+        <a href="/reports.html" class="text-stone-900 underline underline-offset-4" aria-current="page">Reports</a>
+      </nav>
+      <section class="mt-7 rounded-xl border border-stone-200 bg-white p-5" aria-labelledby="report-heading">
+        <h2 id="report-heading" class="text-lg font-semibold">Report period</h2>
+        <form id="report-form" class="mt-4 flex flex-wrap items-end gap-3">
+          <div>
+            <label for="report-period" class="block text-sm font-medium">Period</label>
+            <select id="report-period" class="mt-1 rounded-md border border-stone-400 px-3 py-2">
+              <option value="day">Daily</option>
+              <option value="month">Monthly</option>
+            </select>
+          </div>
+          <div id="report-day-field">
+            <label for="report-day" class="block text-sm font-medium">Date</label>
+            <input id="report-day" type="date" required class="mt-1 rounded-md border border-stone-400 px-3 py-2">
+          </div>
+          <div id="report-month-field" hidden>
+            <label for="report-month" class="block text-sm font-medium">Month</label>
+            <input id="report-month" type="month" placeholder="YYYY-MM" required disabled class="mt-1 rounded-md border border-stone-400 px-3 py-2">
+          </div>
+          <button class="rounded-md bg-emerald-800 px-4 py-2 font-medium text-white hover:bg-emerald-900">View report</button>
+          <a id="report-download" class="rounded-md border border-stone-400 px-3 py-2 font-medium hover:bg-stone-50" download hidden>Download CSV</a>
+        </form>
+        <p id="report-status" class="mt-3 text-sm text-stone-700" role="status"></p>
+      </section>
+
+      <section id="report-results" class="mt-5 space-y-5" aria-label="Report results" hidden>
+        <dl class="grid gap-3 sm:grid-cols-3">
+          <div class="rounded-xl border border-stone-200 bg-white p-4">
+            <dt class="text-sm text-stone-700">Total sales</dt>
+            <dd id="report-sales" class="mt-1 text-xl font-semibold tabular-nums"></dd>
+          </div>
+          <div class="rounded-xl border border-stone-200 bg-white p-4">
+            <dt class="text-sm text-stone-700">Cash received</dt>
+            <dd id="report-cash" class="mt-1 text-xl font-semibold tabular-nums"></dd>
+          </div>
+          <div class="rounded-xl border border-stone-200 bg-white p-4">
+            <dt class="text-sm text-stone-700">Closing utang balance</dt>
+            <dd id="report-outstanding" class="mt-1 text-xl font-semibold tabular-nums"></dd>
+          </div>
+        </dl>
+        <div id="report-chart-panel" class="rounded-xl border border-stone-200 bg-white p-5" hidden>
+          <h2 class="mb-3 text-lg font-semibold">Sales and cash received</h2>
+          <div class="relative h-64"><canvas id="report-chart" aria-label="Sales and cash received by day. Exact values are in the table below." role="img"></canvas></div>
+        </div>
+        <div class="rounded-xl border border-stone-200 bg-white p-5">
+          <h2 class="text-lg font-semibold">Daily breakdown</h2>
+          <p id="report-empty" class="mt-2 text-sm text-stone-700" hidden>No sales or payments in this period.</p>
+          <div id="report-table" class="mt-3 overflow-x-auto" tabindex="0" aria-label="Daily breakdown table">
+            <table class="w-full min-w-max text-left text-sm">
+              <thead class="border-b border-stone-200">
+                <tr>
+                  <th class="p-2" scope="col">Date</th><th class="p-2" scope="col">Sales count</th>
+                  <th class="p-2" scope="col">Total sales</th><th class="p-2" scope="col">Cash at checkout</th>
+                  <th class="p-2" scope="col">New utang</th><th class="p-2" scope="col">Utang collections</th>
+                  <th class="p-2" scope="col">Cash received</th>
+                </tr>
+              </thead>
+              <tbody id="report-rows" class="divide-y divide-stone-200"></tbody>
+              <tfoot id="report-totals" class="border-t border-stone-200 font-semibold"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

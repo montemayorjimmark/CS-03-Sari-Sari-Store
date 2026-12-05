@@ -47,3 +47,13 @@ To record an unpaid sale, send `payment_method: "utang"`, `customer_name`, and o
 | POST | `/api/utang/:id/payments` | Record a partial or full payment |
 
 For a payment, send `amount_centavos` as a positive integer. An amount above the remaining balance returns HTTP 409. To safely retry the same payment, include the same optional `request_id` in both requests.
+
+### Sales reports
+
+Open [Reports](http://localhost:3000/reports.html) and choose a date or month. Sales appear on the original sale date. Later utang payments appear as collections on the day the store received them. Cash received combines checkout cash and later collections. The closing utang balance shows what the store was owed at the end of the selected period. All cutoffs use Manila time.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/reports/sales?period=day&date=2026-12-06` | Daily report as JSON |
+| GET | `/api/reports/sales?period=month&date=2026-12` | Monthly report as JSON |
+| GET | `/api/reports/sales.csv?period=month&date=2026-12` | Download the same report as CSV |

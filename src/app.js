@@ -3,9 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { createProductStore, ProductInputError } from './db/products.js';
 import { createSalesStore, SaleError } from './db/sales.js';
 import { createUtangStore } from './db/utang.js';
+import { createReportsStore, ReportPeriodError } from './db/reports.js';
 import { createProductRouter } from './routes/products.js';
 import { createSalesRouter } from './routes/sales.js';
 import { createUtangRouter } from './routes/utang.js';
+import { createReportsRouter } from './routes/reports.js';
 
 export function createApp(database) {
   const app = express();
@@ -18,7 +20,11 @@ export function createApp(database) {
   app.use('/api/products', createProductRouter(createProductStore(database)));
   app.use('/api/sales', createSalesRouter(createSalesStore(database)));
   app.use('/api/utang', createUtangRouter(createUtangStore(database)));
+  app.use('/api/reports', createReportsRouter(createReportsStore(database)));
   app.use('/api', handleApiError);
+  app.get('/vendor/chart.js', (_request, response) => {
+    response.sendFile(fileURLToPath(new URL('../node_modules/chart.js/dist/chart.umd.min.js', import.meta.url)));
+  });
   app.use(express.static(publicDirectory));
 
   return app;
@@ -29,7 +35,7 @@ function handleApiError(error, _request, response, next) {
   if (error instanceof SaleError) {
     return response.status(error.status).json({ error: error.message });
   }
-  if (error instanceof ProductInputError) {
+  if (error instanceof ProductInputError || error instanceof ReportPeriodError) {
     return response.status(400).json({ error: error.message });
   }
   if (error.type === 'entity.parse.failed') {
