@@ -1,7 +1,9 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { createProductStore } from './db/products.js';
+import { createSalesStore } from './db/sales.js';
 import { createProductRouter, handleApiError } from './routes/products.js';
+import { createSalesRouter } from './routes/sales.js';
 
 export function createApp(database) {
   const app = express();
@@ -12,6 +14,7 @@ export function createApp(database) {
     response.json({ status: 'ok' });
   });
   app.use('/api/products', createProductRouter(createProductStore(database)));
+  app.use('/api/sales', createSalesRouter(createSalesStore(database)));
   app.use('/api', handleApiError);
   app.use(express.static(publicDirectory));
 

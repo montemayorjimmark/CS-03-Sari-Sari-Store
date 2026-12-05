@@ -29,3 +29,5 @@ Use the home page to add, list, and edit products. The page uses these JSON endp
 For POST and PUT, send `name`, `price_centavos`, and `stock_quantity`. For example, a product priced at ₱13.50 with five units in stock uses `{"name":"Instant noodles","price_centavos":1350,"stock_quantity":5}`.
 
 Send `low_stock_threshold` to set the alert limit for a product. The default for new products is five units. An update can omit the threshold to keep the existing value. The API returns `is_low_stock: true` when stock is at or below the threshold. Zero units display as **Out of stock**.
+
+To record a cash sale, send `POST /api/sales` with a body such as `{"items":[{"product_id":1,"quantity":3}]}`. The server calculates prices from inventory and returns the saved sale and its line items with HTTP 201. It returns HTTP 400 for invalid input, 404 for a missing product, or 409 for insufficient stock. The sale and stock deduction are saved in one transaction.
