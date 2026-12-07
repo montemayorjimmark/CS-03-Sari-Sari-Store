@@ -171,7 +171,7 @@ For panel access, use the test accounts `maki1` (Owner) and `tian1` (Helper) wit
 
 ## 12. Testing
 
-Run `npm test`. Coverage includes role permissions, account deactivation and restore, product archiving, stock deduction and rollback, utang payments, ledger ordering, Manila report cutoffs, CSV totals, and barcode success and failure using mocks. [Latest test output](docs/test-results.txt). The screenshot for presentation is pending. Mark Neilson's overpayment test is still a TODO in this checkout.
+Run `npm test`. Coverage includes role permissions, account deactivation and restore, product archiving, stock deduction and rollback, utang payments, ledger ordering, Manila report cutoffs, CSV totals, and barcode success and failure using mocks. [Latest test output](docs/test-results.txt). The screenshot for presentation is pending. Mark Neilson's overpayment test is in `test/utang.test.js`.
 
 ## 13. Deployment
 
@@ -206,4 +206,4 @@ ChatGPT/Codex helped scaffold features, revise the UI, implement and run tests, 
 | --- | --- | --- |
 | Jim Mark Montemayor | `montemayorjimmark` | Group lead, app implementation, and project integration. |
 | Christian James Santos Abalos | `christianabalos` | Insufficient-stock validation test, merged in PR #1. |
-| Mark Neilson Correa Tol | Pending confirmation | Assigned overpayment test. The contribution is pending in this checkout. |
+| Mark Neilson Correa Tol | `miwa-cmd` | Overpayment test for the utang ledger in `test/utang.test.js`. |
