@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const defaultPath = fileURLToPath(new URL('../../data/store.sqlite', import.meta.url));
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
-export function openDatabase(filename = defaultPath) {
+export function openDatabase(filename = process.env.DATABASE_PATH || defaultPath) {
   if (filename !== ':memory:') {
     mkdirSync(dirname(filename), { recursive: true });
   }

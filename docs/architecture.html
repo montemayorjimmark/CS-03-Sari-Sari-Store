@@ -34,6 +34,9 @@
     .flow ol{padding-left:1.35rem;margin-top:.65rem}
     .flow li+li,.scope p+p{margin-top:.55rem}
     .note{margin-top:.6rem}
+    .table-scroll{overflow-x:auto;margin-top:1rem}
+    table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem}
+    th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
     @media(max-width:38rem){main{margin-top:1.6rem}.connector{margin-left:.6rem}}
   </style>
 </head>
@@ -43,6 +46,7 @@
       <div class="eyebrow">Pangasinan State University · ELEC3 · Group 4 · CS-03</div>
       <h1>Sari-Sari Store System Architecture</h1>
       <p>A single-store web app for inventory, cash and utang sales, collections, and sales reports. Store owners manage products and accounts. Helpers record sales and payments using the same inventory and ledger.</p>
+      <p><a href="#comparison">View the AI-generated vs. engineered comparison</a></p>
       <dl class="legend" aria-label="Status and color legend">
         <div><dt><span class="tag live">Live</span></dt><dd>Implemented and running locally.</dd></div>
         <div><dt><span class="tag inactive">Inactive</span></dt><dd>Configured and switched off.</dd></div>
@@ -66,7 +70,7 @@
           <p class="connector">Browser fetch requests use JSON under <code>/api</code> and send the session cookie on same-origin requests.</p>
         </li>
         <li>
-          <div class="layer"><h3>4. Backend <span class="tag live">Live</span></h3><p>Express routes handle requests. Middleware checks sessions, roles, and request origins. Store modules validate inputs and apply business rules.</p></div>
+          <div class="layer"><h3>4. Backend <span class="tag live">Live</span></h3><p>Express routes handle requests. Morgan logs the HTTP method, response status, and duration. Middleware checks sessions, roles, and request origins. Store modules validate inputs and apply business rules.</p></div>
           <p class="connector">Prepared SQL queries bind user input as parameters. Sale and payment writes use transactions.</p>
         </li>
         <li>
@@ -83,7 +87,7 @@
       <ol class="grid pipeline">
         <li class="step"><h3>1. Local development</h3><p>Seed the demo database, run tests, and commit.</p><span class="tag live">Live</span></li>
         <li class="step"><h3>2. GitHub</h3><p>Store the code and merge reviewed pull requests into <code>main</code>.</p><span class="tag live">Live</span></li>
-        <li class="step"><h3>3. Host build and start</h3><p>Install with <code>npm ci</code>, build Tailwind, and start with <code>npm start</code>.</p><span class="tag planned">Planned</span></li>
+        <li class="step"><h3>3. Render build and start</h3><p>The Blueprint installs with <code>npm ci</code>, builds Tailwind, and seeds a fresh demo database before the server starts.</p><span class="tag planned">Deployment pending</span></li>
         <li class="step"><h3>4. Demo URL</h3><p>Verify both roles, seeded records, and barcode lookup on the hosted app.</p><span class="tag planned">Planned</span></li>
       </ol>
     </section>
@@ -110,6 +114,33 @@
             <li>Count that payment as a collection on its own Manila date in Reports.</li>
           </ol>
         </article>
+      </div>
+    </section>
+    <section class="scope" aria-labelledby="comparison">
+      <h2 id="comparison">AI-generated vs. engineered comparison</h2>
+      <p>The comparison uses the Inventory screen for screenshots and the stock deduction workflow for behavioral checks. The original first-prompt output is still pending.</p>
+      <div class="table-scroll" role="region" aria-label="Inventory screenshot comparison" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Inventory view</th><th scope="col">AI-generated</th><th scope="col">Engineered</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Desktop</th><td>Pending screenshot</td><td>Pending screenshot</td></tr>
+            <tr><th scope="row">Phone (390 × 844)</th><td>Pending screenshot</td><td>Pending screenshot</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-scroll" role="region" aria-label="Behavior and engineering comparison" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Criterion</th><th scope="col">AI-generated</th><th scope="col">Engineered</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Code structure and readability</th><td>Pending review</td><td>Express routes and store modules separate request handling from business rules.</td></tr>
+            <tr><th scope="row">Validation and error handling</th><td>Pending review</td><td>The server checks stock and returns a JSON error for insufficient quantity.</td></tr>
+            <tr><th scope="row">Security</th><td>Pending review</td><td>Session and role checks protect inventory changes.</td></tr>
+            <tr><th scope="row">Accessibility and responsiveness</th><td>Pending review</td><td>Inventory has labeled controls, visible focus, and a scrollable table.</td></tr>
+            <tr><th scope="row">Performance</th><td>Pending measurement</td><td>Barcode lookup caches results. Timing comparison is pending.</td></tr>
+            <tr><th scope="row">Insufficient-stock test</th><td>Pending test run</td><td>Passed. The rejected sale leaves inventory and sales unchanged.</td></tr>
+            <tr><th scope="row">Documentation</th><td>Pending review</td><td>The README includes setup, API examples, and the database diagram.</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
     <section class="scope" aria-labelledby="scope">

@@ -2,32 +2,62 @@
 > cs-03-sari-sari-store@0.1.0 test
 > node --test
 
-Γ£ö accounts store salted password hashes and issue expiring, revocable sessions (1761.154ms)
-Γ£ö the server redirects anonymous visitors and serves the signed-in home page (2535.5861ms)
-Γ£ö lookup preserves leading zeros and shares concurrent and cached requests (19.1889ms)
-Γ£ö missing barcodes are cached and a network failure allows a later retry (1.6646ms)
-Γ£ö a rate-limited provider pauses new lookups (10.5075ms)
-Γ£ö a credit sale saves stock, upfront cash, and subsequent payments (6.7778ms)
-Γ£ö credit checkout requires a customer and an unpaid balance (3.6722ms)
-Γ£ö the ledger lists unpaid sales first and sorts each group by sale date (1.8365ms)
-Γ£ö the database creates the products table and keeps products when reopened (108.3022ms)
-Γ£ö demo seed adds the required records once and keeps local changes (4172.1506ms)
-Γ£ö products can be added, listed and edited with integer prices (5.3137ms)
-Γ£ö invalid product input is rejected without writing a record (3.0267ms)
-Γ£ö stock alerts appear at the threshold and clear after restocking (2.3301ms)
-Γ£ö Manila reporting periods use midnight cutoffs and validate the calendar (4.7589ms)
-Γ£ö a later utang collection adds cash without adding another sale (3.7669ms)
-Γ£ö a cash sale saves inventory prices, quantities, and the stock deduction (6.0771ms)
-Γ£ö invalid sales input never creates a sale (3.7235ms)
-Γ£ö the latest sale appears first and history keeps the prices used at checkout (4.5038ms)
-Γ£ö a write failure rolls back the sale and earlier stock deductions (3.2067ms)
-Γ£ö an insufficient-stock sale leaves inventory and sales unchanged (5.4222ms)
-Γ£ö a payment above the utang balance leaves the ledger unchanged (1.0181ms) # TODO
+Γ£ö accounts store salted password hashes and issue expiring, revocable sessions (2114.5414ms)
+GET 302 3.810 ms
+POST 200 392.071 ms
+GET 200 7.578 ms
+GET 200 0.759 ms
+GET 200 3.538 ms
+POST 201 355.540 ms
+POST 200 323.242 ms
+GET 200 0.752 ms
+GET 403 0.416 ms
+POST 403 0.632 ms
+POST 403 0.666 ms
+POST 403 0.743 ms
+POST 201 1.230 ms
+POST 201 1.445 ms
+DELETE 403 0.428 ms
+DELETE 204 0.863 ms
+GET 200 0.565 ms
+POST 404 1.271 ms
+GET 200 0.419 ms
+GET 403 0.214 ms
+PATCH 204 0.491 ms
+GET 200 0.434 ms
+DELETE 409 0.776 ms
+DELETE 204 0.452 ms
+GET 401 0.389 ms
+POST 401 284.222 ms
+GET 200 0.450 ms
+PATCH 204 0.479 ms
+POST 200 343.519 ms
+POST 204 0.813 ms
+Γ£ö the server redirects anonymous visitors and serves the signed-in home page (2485.1516ms)
+Γ£ö lookup preserves leading zeros and shares concurrent and cached requests (16.6261ms)
+Γ£ö missing barcodes are cached and a network failure allows a later retry (1.5457ms)
+Γ£ö a rate-limited provider pauses new lookups (2.1398ms)
+Γ£ö a credit sale saves stock, upfront cash, and subsequent payments (9.0915ms)
+Γ£ö credit checkout requires a customer and an unpaid balance (6.3847ms)
+Γ£ö the ledger lists unpaid sales first and sorts each group by sale date (2.9628ms)
+Γ£ö the database creates the products table and keeps products when reopened (228.4509ms)
+Γ£ö demo seed adds the required records once and keeps local changes (4434.5059ms)
+Γ£ö products can be added, listed and edited with integer prices (21.4196ms)
+Γ£ö invalid product input is rejected without writing a record (3.0821ms)
+Γ£ö stock alerts appear at the threshold and clear after restocking (2.4969ms)
+Γ£ö Manila reporting periods use midnight cutoffs and validate the calendar (6.9172ms)
+Γ£ö a later utang collection adds cash without adding another sale (5.4804ms)
+Γ£ö a cash sale saves inventory prices, quantities, and the stock deduction (7.5892ms)
+Γ£ö invalid sales input never creates a sale (4.2818ms)
+Γ£ö the latest sale appears first and history keeps the prices used at checkout (5.7136ms)
+Γ£ö a write failure rolls back the sale and earlier stock deductions (6.4745ms)
+Γ£ö an insufficient-stock sale leaves inventory and sales unchanged (11.3757ms)
+Γ£ö a payment above the utang balance leaves the ledger unchanged (14.9654ms)
 Γä╣ tests 21
 Γä╣ suites 0
-Γä╣ pass 20
+Γä╣ pass 21
 Γä╣ fail 0
 Γä╣ cancelled 0
 Γä╣ skipped 0
-Γä╣ todo 1
-Γä╣ duration_ms 4543.8417
+Γä╣ todo 0
+Γä╣ duration_ms 4823.3444

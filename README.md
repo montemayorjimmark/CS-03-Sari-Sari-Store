@@ -33,10 +33,10 @@ Desktop and mobile screenshots are pending capture. Live page links for the loca
 | Runtime and backend | Node.js 22.13 or newer, JavaScript ES modules, Express 5 |
 | Data | SQLite through Node's built-in `node:sqlite` module |
 | Frontend | HTML, browser JavaScript, Tailwind CSS 4, Chart.js 4 |
-| npm packages | `express`, `tailwindcss`, `@tailwindcss/cli`, and `chart.js` |
+| npm packages | `express`, `morgan`, `tailwindcss`, `@tailwindcss/cli`, and `chart.js` |
 | Tests | Node's built-in `node:test` and `node:assert/strict` |
 | Collaboration | Git and GitHub pull requests |
-| Hosting | Local Express server. Hosted platform selection and verification are pending. |
+| Hosting | Local Express server and Render Blueprint. Live deployment is pending. |
 
 ## 5. System architecture
 
@@ -64,7 +64,7 @@ flowchart TD
 | npm | [`package.json`](package.json) declares dependencies and run, test, and seed scripts. [`package-lock.json`](package-lock.json) records resolved versions. |
 | Built-in modules | [`src/routes/reports.js`](src/routes/reports.js) uses `node:fs/promises` and `node:path` to create a temporary CSV. [`src/db/accounts.js`](src/db/accounts.js) uses `node:crypto` for password hashes and sessions. |
 | HTTP and REST | [`src/routes/products.js`](src/routes/products.js) uses GET, POST, PUT, DELETE, and PATCH with JSON routes and status codes. |
-| Middleware | [`src/app.js`](src/app.js) uses built-in `express.json()` and `express.static()`, custom session and role checks, and `handleApiError`. A separate third-party middleware package is still pending. |
+| Middleware | [`src/app.js`](src/app.js) uses Morgan to log the HTTP method, response status, and duration. Express and app middleware handle JSON, static files, sessions, roles, and errors. |
 | Git and GitHub | Feature commits on `main` and Christian's test in [PR #1](https://github.com/montemayorjimmark/CS-03-Sari-Sari-Store/pull/1). |
 
 ## 7. RESTful API
@@ -138,9 +138,11 @@ Open [localhost:3000](http://localhost:3000). `npm start` installs dependencies 
 | `INITIAL_OWNER_NAME` | First owner display name for setup. |
 | `INITIAL_OWNER_PASSWORD` | First owner password, at least 12 characters on setup. |
 | `DEMO_ACCOUNT_PASSWORD` | Password used when seeding a new demo database, at least 12 characters. |
+| `SEED_DEMO_ON_START` | Set to `true` to load sample data on startup if the database is empty. Defaults to off. |
+| `DATABASE_PATH` | Optional SQLite file path. Defaults to `data/store.sqlite` in the project. |
 | `NODE_ENV` | Set to `production` on an HTTPS host to enable Secure session cookies. |
 
-The first five keys are in [`.env.example`](.env.example). The host sets `NODE_ENV`. Keep actual credentials in a local ignored `.env` or in the hosting service's secret settings.
+See [`.env.example`](.env.example) for local settings. The host sets `NODE_ENV`. Keep actual credentials in a local ignored `.env` or in the hosting service's secret settings.
 
 ## 11. Database setup and sample data
 
@@ -175,13 +177,13 @@ Run `npm test`. Coverage includes role permissions, account deactivation and res
 
 ## 13. Deployment
 
-Hosted deployment is pending. The planned server uses JavaScript on Node.js 22.13 or newer with HTTPS. Use `npm ci` to install and build and `npm start` to run. The server reads its port from the environment. Seed the demo database on the host and verify a sale, both roles, CSV download, and live barcode lookup there. Publish the final URL in this README, the repository About box, and the group sign-up sheet.
+Hosted deployment is pending. Create a Render Blueprint from [`render.yaml`](render.yaml) and enter a demo account password of at least 12 characters in the dashboard. The Blueprint uses `npm ci` to install and build, starts the Node server, and checks `/api/health`. It enables startup seeding for an empty database. Verify a sale, both roles, CSV download, and live barcode lookup on the hosted app. Publish the live URL in this README, the repository About box, and the group sign-up sheet.
 
-The SQLite file is local to the host. Preserving edits across service restarts requires persistent storage. A temporary host filesystem can be used for a reseeded demo without any real customer records. Provider choice and free-tier limits remain to be verified.
+The free service uses local SQLite for fictional demo data. If Render resets the filesystem, startup seeding recreates the sample data. Changes to stock, sales, and utang made during a demo are lost when that file resets. On a service with a persistent disk, set `DATABASE_PATH` to the SQLite file inside the disk mount.
 
 ## 14. AI-generated vs. engineered comparison
 
-The repository has a functional pre-polish baseline at `2639ca0` and a UI polish commit at `8894a61`. These are useful references for the visual differences. The required unreviewed first-prompt baseline, matched phone and desktop screenshots, slide comparison, and test evidence against both versions are pending.
+The [Architecture comparison](http://localhost:3000/architecture#comparison) lists screenshots and checks for the first AI output and the engineered app. The repository also has a functional pre-polish version at `2639ca0` and a UI polish commit at `8894a61`. The required unreviewed first-prompt baseline, matched phone and desktop screenshots, slide comparison, and test evidence against both versions are pending.
 
 | Criterion | Pre-polish baseline | Current version |
 | --- | --- | --- |

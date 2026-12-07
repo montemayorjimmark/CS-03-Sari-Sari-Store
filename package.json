@@ -8,7 +8,7 @@
   },
   "scripts": {
     "prestart": "npm install",
-    "start": "node src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --watch --env-file=.env src/server.js",
     "test": "node --test",
     "setup:owner": "node --env-file-if-exists=.env src/db/setup-owner.js",
@@ -20,6 +20,7 @@
     "@tailwindcss/cli": "^4.1.0",
     "chart.js": "^4.5.0",
     "express": "^5.1.0",
+    "morgan": "^1.12.1",
     "tailwindcss": "^4.1.0"
   }
 }

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: cs-03-sari-sari-store
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SEED_DEMO_ON_START
+        value: "true"
+      - key: DEMO_ACCOUNT_PASSWORD
+        sync: false

@@ -1,4 +1,5 @@
 import express from 'express';
+import morgan from 'morgan';
 import { fileURLToPath } from 'node:url';
 import { createProductStore, ProductInputError } from './db/products.js';
 import { createSalesStore, SaleError } from './db/sales.js';
@@ -20,6 +21,7 @@ export function createApp(database, {
   const publicDirectory = fileURLToPath(new URL('../public/', import.meta.url));
   const accounts = createAccountsStore(database);
 
+  app.use(morgan(':method :status :response-time ms'));
   app.use(express.json());
   app.use(attachUser(accounts));
   app.use('/api', (_request, response, next) => {
