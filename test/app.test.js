@@ -59,6 +59,13 @@ test('the server redirects anonymous visitors and serves the signed-in home page
   const helperHeaders = { Cookie: helperCookie };
   assert.equal((await fetch(baseUrl + '/api/products', { headers: helperHeaders })).status, 200);
   assert.equal((await fetch(baseUrl + '/api/reports/sales?period=day&date=2026-12-06', { headers: helperHeaders })).status, 403);
+  const exportUrl = baseUrl + '/api/reports/sales.xlsx?period=day&date=2026-12-06';
+  assert.equal((await fetch(exportUrl, { headers: helperHeaders })).status, 403);
+  const excelReport = await fetch(exportUrl, { headers: { Cookie: cookie } });
+  assert.equal(excelReport.status, 200);
+  assert.match(excelReport.headers.get('content-disposition'), /^attachment; filename="?sales-2026-12-06\.xlsx"?$/);
+  assert.equal(excelReport.headers.get('content-type'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  assert.equal(Buffer.from(await excelReport.arrayBuffer()).subarray(0, 2).toString(), 'PK');
   assert.equal((await post('/api/auth/users', helper, helperHeaders)).status, 403);
 
   const item = { name: 'Demo item', price_centavos: 1000, stock_quantity: 2 };

@@ -6,6 +6,8 @@ const day = document.querySelector('#report-day');
 const month = document.querySelector('#report-month');
 const status = document.querySelector('#report-status');
 const download = document.querySelector('#report-download');
+const downloadExcel = document.querySelector('#report-download-excel');
+const exportsPanel = document.querySelector('#report-exports');
 const results = document.querySelector('#report-results');
 const chartPanel = document.querySelector('#report-chart-panel');
 const table = document.querySelector('#report-table');
@@ -79,13 +81,14 @@ async function loadReport() {
   const query = new URLSearchParams({ period: period.value, date });
   status.textContent = 'Loading report.';
   results.hidden = true;
-  download.hidden = true;
+  exportsPanel.hidden = true;
   try {
     const report = await getJson('/api/reports/sales?' + query);
     if (request !== latestRequest) return;
     render(report);
     download.href = '/api/reports/sales.csv?' + query;
-    download.hidden = false;
+    downloadExcel.href = '/api/reports/sales.xlsx?' + query;
+    exportsPanel.hidden = false;
     status.textContent = 'Showing ' + report.date + ' in Manila time.';
   } catch (error) {
     if (request !== latestRequest) return;
