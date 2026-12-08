@@ -40,7 +40,13 @@ test('a later utang collection adds cash without adding another sale', (context)
 
   const monthly = reports.getSalesReport('month', '2026-12');
   assert.deepEqual(monthly.rows.map((row) => row.day), ['2026-12-05', '2026-12-06', '2026-12-07']);
-  assert.match(salesReportCsv(monthly), /Total,2,150\.00,110\.00,40\.00,20\.00,130\.00,20\.00/);
+  assert.deepEqual(salesReportCsv(monthly).slice(1).trimEnd().split('\r\n'), [
+    'Date (Manila),Sales count,Total sales (PHP),Cash at checkout (PHP),New utang (PHP),Utang paid (PHP),Cash received (PHP),Utang still owed (PHP)',
+    '2026-12-05,1,50.00,50.00,0.00,0.00,50.00,',
+    '2026-12-06,1,100.00,60.00,40.00,0.00,60.00,',
+    '2026-12-07,0,0.00,0.00,0.00,20.00,20.00,',
+    'Total,2,150.00,110.00,40.00,20.00,130.00,20.00',
+  ]);
   const quietDay = reports.getSalesReport('day', '2026-12-08');
   assert.deepEqual(quietDay.rows, []);
   assert.equal(quietDay.totals.outstanding_centavos, 2000);
