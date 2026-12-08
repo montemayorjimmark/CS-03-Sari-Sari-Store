@@ -2,7 +2,7 @@
 
 A single-store web app for inventory, cash and utang sales, collections, and sales reports.
 
-**Live URL:** The hosted demo is pending. [GitHub repo](https://github.com/montemayorjimmark/CS-03-Sari-Sari-Store) · [Local app](http://localhost:3000/)
+**Live URL:** [Sari-Sari Store on Render](https://cs-03-sari-sari-store.onrender.com/) · [GitHub repo](https://github.com/montemayorjimmark/CS-03-Sari-Sari-Store)
 
 ## 2. Problem, objectives, and intended users
 
@@ -20,11 +20,15 @@ Sari-sari store staff can lose track of stock and unpaid purchases when they kee
 | Inventory | Add or edit a product, set its low-stock threshold, remove it, and restore it without losing past sales. |
 | Sales | Build a cart, record a cash or utang sale, and see the stock deduction and sale in history. |
 | Utang Ledger | See dated sales with unpaid entries first. Record a partial payment and check the remaining balance. |
-| Reports | Compare daily or monthly sales with cash received and download a CSV. Cutoffs use Manila time. |
+| Reports | Compare daily or monthly sales with cash received and download a CSV or formatted Excel workbook. Cutoffs use Manila time. |
 | Accounts | Sign in, create a helper, and verify that the helper cannot edit inventory or view reports. |
 | Barcode lookup | Fill a product name when Open Food Facts finds a match. Manual entry is available. |
 
-Desktop and mobile screenshots are pending capture. Live page links for the local demo are [Inventory](http://localhost:3000/), [Sales](http://localhost:3000/sales.html), [Utang Ledger](http://localhost:3000/utang.html), and [Reports](http://localhost:3000/reports.html).
+| Inventory | Sales | Utang Ledger |
+| --- | --- | --- |
+| ![Inventory](public/screenshots/after-desktop.png) | ![Sales](public/screenshots/sales.png) | ![Utang Ledger](public/screenshots/utang.png) |
+
+See [Reports](public/screenshots/reports.png), [Accounts](public/screenshots/accounts.png), and the [phone Inventory screenshot](public/screenshots/after-phone.jpg).
 
 ## 4. Tech stack
 
@@ -33,10 +37,10 @@ Desktop and mobile screenshots are pending capture. Live page links for the loca
 | Runtime and backend | Node.js 22.13 or newer, JavaScript ES modules, Express 5 |
 | Data | SQLite through Node's built-in `node:sqlite` module |
 | Frontend | HTML, browser JavaScript, Tailwind CSS 4, Chart.js 4 |
-| npm packages | `express`, `morgan`, `tailwindcss`, `@tailwindcss/cli`, and `chart.js` |
+| npm packages | `express`, `morgan`, `tailwindcss`, `@tailwindcss/cli`, `chart.js`, and `write-excel-file` |
 | Tests | Node's built-in `node:test` and `node:assert/strict` |
 | Collaboration | Git and GitHub pull requests |
-| Hosting | Local Express server and Render Blueprint. Live deployment is pending. |
+| Hosting | Local Express server and [Render Blueprint deployment](https://cs-03-sari-sari-store.onrender.com/) |
 
 ## 5. System architecture
 
@@ -97,6 +101,7 @@ The examples show selected response fields. Send JSON with `Content-Type: applic
 | POST | `/api/utang/:id/payments` | Pay part or all of the balance | `{"amount_centavos":2000,"request_id":"demo-payment-01"}` | `201 {"payment":{"amount_centavos":2000},"utang":{"balance_centavos":2000}}` | Owner or Helper |
 | GET | `/api/reports/sales?period=day&date=2026-12-06` | Daily or monthly report as JSON | — | `200 {"period":"day","time_zone":"Asia/Manila","totals":{},"rows":[]}` | Owner |
 | GET | `/api/reports/sales.csv?period=month&date=2026-12` | Download the same report | — | `200 text/csv` attachment | Owner |
+| GET | `/api/reports/sales.xlsx?period=month&date=2026-12` | Download the same report as an Excel workbook | - | `200` XLSX attachment | Owner |
 
 Cash is the default payment method. Checkout may also send `expected_total_centavos` to detect a changed price. A repeated payment request with the same `request_id` returns the original payment. Error responses have an `error` field. The routes use 400 for invalid input, 401 for a missing or invalid login, 403 for denied access, 404 for missing records, 409 for conflicts, and 503 when barcode lookup is unavailable.
 
@@ -106,7 +111,7 @@ Cash is the default payment method. Checkout may also send `expected_total_centa
 | --- | --- | --- | --- |
 | [Open Food Facts](https://openfoodfacts.github.io/documentation/docs/Product-Opener/v2/products/get-product-by-code/) | Look up product names by barcode | None | The backend sends an app User-Agent, times out after five seconds, caches results, and suggests manual entry when no name is available. |
 
-[Open Food Facts data and licensing](https://world.openfoodfacts.org/data). Automated tests use mocked provider responses. Live provider verification is pending.
+[Open Food Facts data and licensing](https://world.openfoodfacts.org/data). Automated tests use mocked provider responses. The team checked live barcode lookup and product-name autofill on Render.
 
 Store staff record money they received in person. A hosted payment provider is pending instructor confirmation for CS-03.
 
@@ -173,30 +178,39 @@ For panel access, use the test accounts `maki1` (Owner) and `tian1` (Helper) wit
 
 ## 12. Testing
 
-Run `npm test`. Coverage includes role permissions, account deactivation and restore, product archiving, stock deduction and rollback, utang payments, ledger ordering, Manila report cutoffs, CSV totals, and barcode success and failure using mocks. [Latest test output](docs/test-results.txt). The screenshot for presentation is pending. Mark Neilson's overpayment test is in `test/utang.test.js`.
+Run `npm test`. Coverage includes role permissions, account deactivation and restore, product archiving, stock deduction and rollback, utang payments, ledger ordering, Manila report cutoffs, CSV and Excel exports, and barcode success and failure using mocks. [Latest test output](docs/test-results.txt). Mark Neilson's overpayment test is in `test/utang.test.js`.
+
+![Summary rendered from test output. 21 regular tests passed, and the engineered version passed both comparison tests.](docs/test-results.png)
 
 ## 13. Deployment
 
-Hosted deployment is pending. Create a Render Blueprint from [`render.yaml`](render.yaml) and enter a demo account password of at least 12 characters in the dashboard. The Blueprint uses `npm ci` to install and build, starts the Node server, and checks `/api/health`. It enables startup seeding for an empty database. Verify a sale, both roles, CSV download, and live barcode lookup on the hosted app. Publish the live URL in this README, the repository About box, and the group sign-up sheet.
+The app is [live on Render](https://cs-03-sari-sari-store.onrender.com/). To reproduce the setup, create a Render Blueprint from [`render.yaml`](render.yaml) and enter a demo account password of at least 12 characters in the dashboard. The Blueprint uses `npm ci` to install and build, starts the Node server, checks `/api/health`, and seeds an empty database on startup.
 
 The free service uses local SQLite for fictional demo data. If Render resets the filesystem, startup seeding recreates the sample data. Changes to stock, sales, and utang made during a demo are lost when that file resets. On a service with a persistent disk, set `DATABASE_PATH` to the SQLite file inside the disk mount.
 
 ## 14. AI-generated vs. engineered comparison
 
-The [Architecture comparison](http://localhost:3000/architecture#comparison) lists screenshots and checks for the first AI output and the engineered app. The repository also has a functional pre-polish version at `2639ca0` and a UI polish commit at `8894a61`. The required unreviewed first-prompt baseline, matched phone and desktop screenshots, slide comparison, and test evidence against both versions are pending.
+The [Architecture comparison](https://cs-03-sari-sari-store.onrender.com/architecture#comparison) covers Inventory and cash-sale stock deduction. The [AI-generated draft](ai-slop/README.md) was created after the app was built because the first-prompt output was not saved. The desktop captures are both 1920 × 1080. The draft phone capture uses browser preview, and the final capture uses an actual phone.
 
-| Criterion | Pre-polish baseline | Current version |
+| Inventory view | Before · Recreated AI draft | After · Engineered app |
 | --- | --- | --- |
-| Code structure | Each feature already had its own page and module. | Screens share navigation styling and accessible focus styles. |
-| Readability | Standard stone colors and utility classes. | Consistent green accents, clearer table headings, and distinct selected navigation. |
-| Validation | Product, sale, and payment input already validated. | Restores and removals show success or failure and have role checks. |
-| Error handling | JSON errors and payment retry handling. | Clear messages for removing products and deactivating accounts. |
-| Security | Owner and Helper session checks. | Deactivation revokes sessions and blocks sign-in. |
-| Accessibility | Labels and status messages on common forms. | Visible keyboard focus and clearer navigation state. |
-| Responsiveness | Basic responsive grids. | Navigation wraps and tables can scroll horizontally. |
-| Performance | Local SQLite and cached barcode requests. | Same storage and cache. No benchmark has been collected. |
-| Tests | Stock, sales, reports, and authentication tests. | Added checks for removal, restore, and ledger sort order. |
-| Documentation | Setup and endpoint notes. | Architecture page, full endpoint table, and topic mapping. |
+| Desktop | ![Draft Inventory on desktop](public/screenshots/before-desktop.png) | ![Engineered Inventory on desktop](public/screenshots/after-desktop.png) |
+| Phone | ![Draft Inventory in phone preview](public/screenshots/before-phone.png) | ![Engineered Inventory on a phone](public/screenshots/after-phone.jpg) |
+
+[Draft checkout](public/screenshots/before-sale.png) · [Engineered checkout](public/screenshots/sales.png) · [Shared stock-check commands](ai-slop/README.md#compare-stock-behavior) · [Comparison slides](docs/ai-comparison.pptx)
+
+| Criterion | Recreated AI draft | Engineered app |
+| --- | --- | --- |
+| Code structure | One Inventory page and a small in-memory store. | Separate pages, REST routes, and SQLite store modules. |
+| Readability | Inventory and checkout share a plain page. | Inventory and Sales have distinct screens and a consistent navigation. |
+| Validation | A sale can leave stock below zero. | Checkout validates quantities and rejects sales that exceed stock. |
+| Error handling | The sale form assumes a successful response. | The API sends a JSON error and the checkout displays it. |
+| Security | Local-only sample app has no staff roles. | Sessions and role checks protect live routes. |
+| Accessibility | Fields have labels and default browser controls. | Fields have labels, visible keyboard focus, and clear navigation state. |
+| Responsiveness | One stacked layout at both sizes. | Desktop panels stack on phones, and tables can scroll horizontally. |
+| Performance | Data lives in memory and clears on restart. | SQLite persists data while its file exists. Barcode results are cached. No timing benchmark was run. |
+| Tests | 1 of 2 shared stock checks passed. Overselling left −2 units and recorded a sale. | Both checks passed. The failed sale leaves 3 units and records no sale. |
+| Documentation | Local startup and comparison commands. | Architecture, API table, setup, and course-topic map. |
 
 ## 15. AI usage disclosure
 

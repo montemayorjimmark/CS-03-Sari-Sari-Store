@@ -37,6 +37,11 @@
     .table-scroll{overflow-x:auto;margin-top:1rem}
     table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem}
     th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+    .comparison-shot{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:.35rem}
+    .phone-shot{max-width:15rem;margin-inline:auto}
+    .comparison-images{table-layout:fixed}
+    .comparison-images th:first-child{width:20%}
+    .comparison-images td{width:40%}
     @media(max-width:38rem){main{margin-top:1.6rem}.connector{margin-left:.6rem}}
   </style>
 </head>
@@ -48,7 +53,7 @@
       <p>A single-store web app for inventory, cash and utang sales, collections, and sales reports. Store owners manage products and accounts. Helpers record sales and payments using the same inventory and ledger.</p>
       <p><a href="#comparison">View the AI-generated vs. engineered comparison</a></p>
       <dl class="legend" aria-label="Status and color legend">
-        <div><dt><span class="tag live">Live</span></dt><dd>Implemented and running locally.</dd></div>
+        <div><dt><span class="tag live">Live</span></dt><dd>Implemented and running.</dd></div>
         <div><dt><span class="tag inactive">Inactive</span></dt><dd>Configured and switched off.</dd></div>
         <div><dt><span class="tag simulated">Simulated</span></dt><dd>Fictional data or a mocked response.</dd></div>
         <div><dt><span class="tag planned">Planned</span></dt><dd>Still to be built, deployed, or verified.</dd></div>
@@ -62,7 +67,7 @@
           <p class="connector">Connects by browser over HTTP locally or HTTPS on a host.</p>
         </li>
         <li>
-          <div class="layer"><h3>2. Hosting and delivery <span class="tag planned">Hosted demo planned</span></h3><p>Node.js serves the local app. The defense deployment will serve the same Express routes and pages over HTTPS from GitHub.</p></div>
+          <div class="layer"><h3>2. Hosting and delivery <span class="tag live">Live</span></h3><p>Node.js serves the local app. Render deploys from GitHub and serves the same Express routes and pages over HTTPS.</p></div>
           <p class="connector">Express serves HTML, a generated stylesheet, and JavaScript modules.</p>
         </li>
         <li>
@@ -78,7 +83,7 @@
           <p class="connector">For barcode lookup only, the backend sends an outbound HTTPS request and caches the result.</p>
         </li>
         <li>
-          <div class="layer"><h3>6. External service <span class="tag simulated">Test responses</span></h3><p>Open Food Facts supplies product names for barcode lookup. The integration is implemented and uses mocked responses in tests. Live provider access remains to be verified.</p></div>
+          <div class="layer"><h3>6. External service <span class="tag live">Live</span></h3><p>Open Food Facts supplies product names for barcode lookup on Render. Automated tests use mocked provider responses.</p></div>
         </li>
       </ol>
     </section>
@@ -87,8 +92,8 @@
       <ol class="grid pipeline">
         <li class="step"><h3>1. Local development</h3><p>Seed the demo database, run tests, and commit.</p><span class="tag live">Live</span></li>
         <li class="step"><h3>2. GitHub</h3><p>Store the code and merge reviewed pull requests into <code>main</code>.</p><span class="tag live">Live</span></li>
-        <li class="step"><h3>3. Render build and start</h3><p>The Blueprint installs with <code>npm ci</code>, builds Tailwind, and seeds a fresh demo database before the server starts.</p><span class="tag planned">Deployment pending</span></li>
-        <li class="step"><h3>4. Demo URL</h3><p>Verify both roles, seeded records, and barcode lookup on the hosted app.</p><span class="tag planned">Planned</span></li>
+        <li class="step"><h3>3. Render build and start</h3><p>The Blueprint installs with <code>npm ci</code>, builds Tailwind, and seeds a fresh demo database before the server starts.</p><span class="tag live">Live</span></li>
+        <li class="step"><h3>4. Demo URL</h3><p><a href="https://cs-03-sari-sari-store.onrender.com/">Open the deployed Sari-Sari Store</a>.</p><span class="tag live">Live</span></li>
       </ol>
     </section>
     <section aria-labelledby="runtime">
@@ -118,13 +123,13 @@
     </section>
     <section class="scope" aria-labelledby="comparison">
       <h2 id="comparison">AI-generated vs. engineered comparison</h2>
-      <p>The comparison uses the Inventory screen for screenshots and the stock deduction workflow for behavioral checks. The original first-prompt output is still pending.</p>
+      <p>The comparison uses Inventory and cash-sale stock deduction. The AI draft was recreated after development because the original first-prompt output was not saved. Both desktop captures are 1920 × 1080. The phone captures show a browser preview of the draft and the engineered app on an actual phone.</p>
       <div class="table-scroll" role="region" aria-label="Inventory screenshot comparison" tabindex="0">
-        <table>
-          <thead><tr><th scope="col">Inventory view</th><th scope="col">AI-generated</th><th scope="col">Engineered</th></tr></thead>
+        <table class="comparison-images">
+          <thead><tr><th scope="col">View</th><th scope="col">Before · AI draft</th><th scope="col">After · Engineered</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Desktop</th><td>Pending screenshot</td><td>Pending screenshot</td></tr>
-            <tr><th scope="row">Phone (390 × 844)</th><td>Pending screenshot</td><td>Pending screenshot</td></tr>
+            <tr><th scope="row">Desktop</th><td><a href="/screenshots/before-desktop.png"><img class="comparison-shot" src="/screenshots/before-desktop.png" alt="Draft Inventory on desktop" loading="lazy"></a></td><td><a href="/screenshots/after-desktop.png"><img class="comparison-shot" src="/screenshots/after-desktop.png" alt="Engineered Inventory on desktop" loading="lazy"></a></td></tr>
+            <tr><th scope="row">Phone</th><td><a href="/screenshots/before-phone.png"><img class="comparison-shot phone-shot" src="/screenshots/before-phone.png" alt="Draft Inventory in a phone preview" loading="lazy"></a></td><td><a href="/screenshots/after-phone.jpg"><img class="comparison-shot phone-shot" src="/screenshots/after-phone.jpg" alt="Engineered Inventory on an actual phone" loading="lazy"></a></td></tr>
           </tbody>
         </table>
       </div>
@@ -132,13 +137,13 @@
         <table>
           <thead><tr><th scope="col">Criterion</th><th scope="col">AI-generated</th><th scope="col">Engineered</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Code structure and readability</th><td>Pending review</td><td>Express routes and store modules separate request handling from business rules.</td></tr>
-            <tr><th scope="row">Validation and error handling</th><td>Pending review</td><td>The server checks stock and returns a JSON error for insufficient quantity.</td></tr>
-            <tr><th scope="row">Security</th><td>Pending review</td><td>Session and role checks protect inventory changes.</td></tr>
-            <tr><th scope="row">Accessibility and responsiveness</th><td>Pending review</td><td>Inventory has labeled controls, visible focus, and a scrollable table.</td></tr>
-            <tr><th scope="row">Performance</th><td>Pending measurement</td><td>Barcode lookup caches results. Timing comparison is pending.</td></tr>
-            <tr><th scope="row">Insufficient-stock test</th><td>Pending test run</td><td>Passed. The rejected sale leaves inventory and sales unchanged.</td></tr>
-            <tr><th scope="row">Documentation</th><td>Pending review</td><td>The README includes setup, API examples, and the database diagram.</td></tr>
+            <tr><th scope="row">Code structure and readability</th><td>Inventory and cash sales share one page backed by an in-memory store.</td><td>Dedicated pages, Express routes, and store modules separate the workflows and business rules.</td></tr>
+            <tr><th scope="row">Validation and error handling</th><td>A sale can exceed available stock, and the form assumes the request succeeded.</td><td>The server checks stock and returns a JSON error for insufficient quantity.</td></tr>
+            <tr><th scope="row">Security</th><td>Local-only demo with no staff roles.</td><td>Session and role checks protect inventory changes.</td></tr>
+            <tr><th scope="row">Accessibility and responsiveness</th><td>Labeled fields and a single stacked layout.</td><td>Inventory has labeled controls, visible focus, and a scrollable table.</td></tr>
+            <tr><th scope="row">Performance</th><td>Data lives in memory and resets on restart.</td><td>Barcode lookup caches results. No timing benchmark was run.</td></tr>
+            <tr><th scope="row">Insufficient-stock test</th><td>Failed. Selling 5 of 3 units records a sale and leaves −2 units.</td><td>Passed. The rejected sale leaves all 3 units and records no sale.</td></tr>
+            <tr><th scope="row">Documentation</th><td>Local startup and shared test commands.</td><td>The README includes setup, API examples, and the database diagram.</td></tr>
           </tbody>
         </table>
       </div>
@@ -146,7 +151,7 @@
     <section class="scope" aria-labelledby="scope">
       <h2 id="scope">Current scope</h2>
       <p>The system serves one store. Amounts are recorded in centavos. Cash and utang collections are entered by staff.</p>
-      <p><span class="tag planned">Planned</span> Hosted verification and a live barcode check. Online payment remains an open course requirement.</p>
+      <p><span class="tag inactive">Out of scope for this build</span> Online checkout. Staff record payments received in person.</p>
       <p class="note">Open the <a href="https://github.com/montemayorjimmark/CS-03-Sari-Sari-Store">project repository</a> for the API table, database diagram, and setup instructions.</p>
     </section>
   </main>

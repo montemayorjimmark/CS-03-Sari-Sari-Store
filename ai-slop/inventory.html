@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sari-Sari Store Inventory</title>
+  <style>
+    body { margin: 24px; font-family: Arial, sans-serif; color: #222; }
+    main { max-width: 900px; margin: auto; }
+    label { display: block; margin-bottom: 12px; }
+    input, select, button { padding: 8px; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px; text-align: left; border: 1px solid #ccc; }
+    th { background: #eee; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sari-Sari Store Inventory</h1>
+    <h2>Add product</h2>
+    <form id="product-form">
+      <label>Product name<br><input name="name" required></label>
+      <label>Price (₱)<br><input name="price" type="number" min="0.01" step="0.01" required></label>
+      <label>Stock quantity<br><input name="quantity" type="number" min="0" required></label>
+      <button>Add product</button>
+    </form>
+    <h2>Products</h2>
+    <table>
+      <thead><tr><th>Product name</th><th>Price</th><th>Stock</th></tr></thead>
+      <tbody id="products"></tbody>
+    </table>
+    <h2>Record cash sale</h2>
+    <form id="sale-form">
+      <label>Product<br><select name="product" required></select></label>
+      <label>Quantity<br><input name="quantity" type="number" min="1" value="1" required></label>
+      <button>Record sale</button>
+    </form>
+    <p id="sale-result" role="status"></p>
+  </main>
+  <script>
+    const productForm = document.querySelector('#product-form');
+    const saleForm = document.querySelector('#sale-form');
+    const rows = document.querySelector('#products');
+    const productList = saleForm.elements.product;
+
+    async function refreshProducts() {
+      const response = await fetch('/api/products');
+      const products = await response.json();
+      rows.replaceChildren();
+      productList.replaceChildren();
+      for (const product of products) {
+        const row = rows.insertRow();
+        row.insertCell().textContent = product.name;
+        row.insertCell().textContent = '₱' + (product.price_centavos / 100).toFixed(2);
+        row.insertCell().textContent = product.stock_quantity;
+        productList.add(new Option(product.name, product.id));
+      }
+    }
+
+    function post(url, body) {
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    }
+
+    productForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fields = new FormData(productForm);
+      await post('/api/products', {
+        name: fields.get('name'),
+        price_centavos: Math.round(Number(fields.get('price')) * 100),
+        stock_quantity: Number(fields.get('quantity')),
+      });
+      productForm.reset();
+      await refreshProducts();
+    });
+
+    saleForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fields = new FormData(saleForm);
+      const response = await post('/api/sales', {
+        items: [{ product_id: Number(fields.get('product')), quantity: Number(fields.get('quantity')) }],
+      });
+      const sale = await response.json();
+      document.querySelector('#sale-result').textContent = 'Recorded sale #' + sale.id;
+      await refreshProducts();
+    });
+
+    refreshProducts();
+  </script>
+</body>
+</html>
