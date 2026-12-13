@@ -1,3 +1,4 @@
+import { createPagination } from './pagination.js';
 import { getJson } from './store-client.js';
 
 const form = document.querySelector('#add-account');
@@ -9,13 +10,31 @@ const actionStatus = document.querySelector('#staff-action-status');
 const disabledPanel = document.querySelector('#disabled-accounts-panel');
 const disabledStaff = document.querySelector('#disabled-accounts');
 let currentUser;
+let activeUsers = [];
+let disabledUsers = [];
+const activePages = createPagination(document.querySelector('#staff-pages'), renderActive);
+const disabledPages = createPagination(document.querySelector('#disabled-pages'), renderDisabled);
+
+function renderActive() {
+  staff.replaceChildren(...activePages.slice(activeUsers).map((user) => accountRow(user, false)));
+  staffStatus.textContent = activeUsers.length ? '' : 'No accounts found.';
+}
+
+function renderDisabled() {
+  disabledStaff.replaceChildren(...disabledPages.slice(disabledUsers).map((user) => accountRow(user, true)));
+  if (!disabledUsers.length) {
+    const empty = document.createElement('li');
+    empty.className = 'py-2 text-sm text-stone-700';
+    empty.textContent = 'No deactivated accounts.';
+    disabledStaff.append(empty);
+  }
+}
 
 async function loadAccounts() {
   try {
     currentUser ??= await getJson('/api/auth/me');
-    const users = await getJson('/api/auth/users');
-    staff.replaceChildren(...users.map((user) => accountRow(user, false)));
-    staffStatus.textContent = users.length ? '' : 'No accounts found.';
+    activeUsers = await getJson('/api/auth/users');
+    renderActive();
   } catch (error) {
     staffStatus.textContent = error.status ? error.message : 'Could not load accounts.';
   }
@@ -53,14 +72,8 @@ function accountRow(user, disabled) {
 
 async function loadDisabledAccounts() {
   try {
-    const users = await getJson('/api/auth/users/disabled');
-    disabledStaff.replaceChildren(...users.map((user) => accountRow(user, true)));
-    if (!users.length) {
-      const empty = document.createElement('li');
-      empty.className = 'py-2 text-sm text-stone-700';
-      empty.textContent = 'No deactivated accounts.';
-      disabledStaff.append(empty);
-    }
+    disabledUsers = await getJson('/api/auth/users/disabled');
+    renderDisabled();
   } catch (error) {
     actionStatus.textContent = error.message;
   }

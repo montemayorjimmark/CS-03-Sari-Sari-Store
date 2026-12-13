@@ -1,3 +1,4 @@
+import { createPagination } from './pagination.js';
 import { formatPrice, getJson } from './store-client.js';
 
 const form = document.querySelector('#report-form');
@@ -62,13 +63,22 @@ function renderChart(entries) {
   });
 }
 
+let reportEntries = [];
+const reportPages = createPagination(document.querySelector('#report-pages'), renderReportRows);
+
+function renderReportRows() {
+  rows.replaceChildren(...reportPages.slice(reportEntries).map((entry) => createRow(entry.day, entry)));
+}
+
 function render(report) {
   const { totals, rows: entries } = report;
   document.querySelector('#report-sales').textContent = formatPrice(totals.sales_centavos);
   document.querySelector('#report-cash').textContent = formatPrice(totals.cash_received_centavos);
   document.querySelector('#report-outstanding').textContent = formatPrice(totals.outstanding_centavos);
   document.querySelector('#report-empty').hidden = entries.length > 0;
-  rows.replaceChildren(...entries.map((entry) => createRow(entry.day, entry)));
+  reportEntries = entries;
+  reportPages.reset();
+  renderReportRows();
   footer.replaceChildren(createRow('Total', totals));
   table.hidden = entries.length === 0;
   results.hidden = false;

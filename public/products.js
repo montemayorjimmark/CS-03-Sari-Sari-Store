@@ -26,6 +26,8 @@ const lookupButton = document.querySelector('#lookup-barcode');
 const barcodeStatus = document.querySelector('#barcode-status');
 const pages = createPagination(document.querySelector('.list-pagination'), renderProducts);
 let activeProducts = [];
+let removedProducts = [];
+const archivedPages = createPagination(document.querySelector('#archived-pages'), renderArchived);
 let editingId = null;
 let saving = false;
 let currentLookup = 0;
@@ -162,28 +164,9 @@ stockFilter.addEventListener('change', applyInventoryFilters);
 
 async function loadArchivedProducts() {
   try {
-    const products = await requestProducts('/archived');
-    archivedProducts.replaceChildren();
-    for (const product of products) {
-      const row = document.createElement('li');
-      row.className = 'flex items-center justify-between gap-3 py-2 text-sm';
-      const name = document.createElement('span');
-      name.textContent = product.name;
-      const restore = document.createElement('button');
-      restore.type = 'button';
-      restore.className = 'rounded-md px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-50';
-      restore.textContent = 'Restore';
-      restore.setAttribute('aria-label', 'Restore ' + product.name);
-      restore.addEventListener('click', () => changeArchivedProduct(product, restore, false));
-      row.append(name, restore);
-      archivedProducts.append(row);
-    }
-    if (!products.length) {
-      const empty = document.createElement('li');
-      empty.className = 'py-2 text-sm text-stone-700';
-      empty.textContent = 'No removed products.';
-      archivedProducts.append(empty);
-    }
+    removedProducts = await requestProducts('/archived');
+    renderArchived();
+
   } catch (error) {
     inventoryActionStatus.textContent = error.message;
   }
@@ -285,3 +268,27 @@ form.addEventListener('submit', async (event) => {
 });
 
 loadProducts();
+
+function renderArchived() {
+  archivedProducts.replaceChildren();
+  for (const product of archivedPages.slice(removedProducts)) {
+    const row = document.createElement('li');
+    row.className = 'flex items-center justify-between gap-3 py-2 text-sm';
+    const name = document.createElement('span');
+    name.textContent = product.name;
+    const restore = document.createElement('button');
+    restore.type = 'button';
+    restore.className = 'rounded-md px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-50';
+    restore.textContent = 'Restore';
+    restore.setAttribute('aria-label', 'Restore ' + product.name);
+    restore.addEventListener('click', () => changeArchivedProduct(product, restore, false));
+    row.append(name, restore);
+    archivedProducts.append(row);
+  }
+  if (!removedProducts.length) {
+    const empty = document.createElement('li');
+    empty.className = 'py-2 text-sm text-stone-700';
+    empty.textContent = 'No removed products.';
+    archivedProducts.append(empty);
+  }
+}

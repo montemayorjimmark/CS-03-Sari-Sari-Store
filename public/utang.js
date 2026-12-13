@@ -1,3 +1,4 @@
+import { createPagination } from './pagination.js';
 import { formatPrice, formatStoreDate, getJson } from './store-client.js';
 
 const saleInput = document.querySelector('#utang-sale');
@@ -18,6 +19,8 @@ const paymentStatus = document.querySelector('#payment-status');
 const pendingPayments = new Map();
 const optionDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' });
 let account;
+let payments = [];
+const paymentPages = createPagination(document.querySelector('#payment-pages'), renderPayments);
 let saving = false;
 
 async function loadLedger() {
@@ -46,19 +49,8 @@ function showAccount(sale) {
   total.textContent = formatPrice(sale.total_centavos);
   upfront.textContent = formatPrice(sale.initial_paid_centavos);
   balance.textContent = formatPrice(sale.balance_centavos);
-  history.replaceChildren();
-  for (const payment of sale.payments) {
-    const row = document.createElement('li');
-    row.className = 'flex flex-wrap justify-between gap-2 py-2 text-sm';
-    const time = document.createElement('time');
-    time.dateTime = payment.created_at;
-    time.textContent = formatStoreDate(payment.created_at);
-    const amount = document.createElement('span');
-    amount.textContent = formatPrice(payment.amount_centavos);
-    row.append(time, amount);
-    history.append(row);
-  }
-  historyEmpty.hidden = sale.payments.length > 0;
+  payments = sale.payments;
+  renderPayments();
   detail.hidden = false;
   const pending = pendingPayments.get(sale.sale_id);
   form.hidden = sale.balance_centavos === 0 && !pending;
@@ -69,6 +61,7 @@ function showAccount(sale) {
 }
 
 async function loadAccount(id) {
+  paymentPages.reset();
   account = undefined;
   detail.hidden = true;
   accountStatus.textContent = id ? 'Loading payments.' : 'Choose a sale to view its balance and payments.';
@@ -132,3 +125,19 @@ form.addEventListener('submit', async (event) => {
 });
 
 loadLedger();
+
+function renderPayments() {
+  history.replaceChildren();
+  for (const payment of paymentPages.slice(payments)) {
+    const row = document.createElement('li');
+    row.className = 'flex flex-wrap justify-between gap-2 py-2 text-sm';
+    const time = document.createElement('time');
+    time.dateTime = payment.created_at;
+    time.textContent = formatStoreDate(payment.created_at);
+    const amount = document.createElement('span');
+    amount.textContent = formatPrice(payment.amount_centavos);
+    row.append(time, amount);
+    history.append(row);
+  }
+  historyEmpty.hidden = payments.length > 0;
+}
