@@ -29,9 +29,17 @@ export function createXenditCheckout(database, {
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(10000),
       });
-      if (!result.ok) throw new Error('Checkout request failed');
+      if (!result.ok) {
+        const error = await result.json().catch(() => null);
+        const code = typeof error?.error_code === 'string' && /^[A-Z0-9_]{1,64}$/.test(error.error_code)
+          ? ' (' + error.error_code + ')'
+          : '';
+        console.warn('Xendit test checkout HTTP ' + result.status + code);
+        throw new SaleError(502, 'Xendit rejected the test checkout (HTTP ' + result.status + ')' + code + '.');
+      }
       return await result.json();
-    } catch {
+    } catch (error) {
+      if (error instanceof SaleError) throw error;
       throw new SaleError(502, 'Xendit test checkout could not respond. Try again.');
     }
   }
@@ -53,6 +61,7 @@ export function createXenditCheckout(database, {
       reference_id: reference,
       session_type: 'PAY',
       mode: 'PAYMENT_LINK',
+      allow_save_payment_method: 'DISABLED',
       amount: amount / 100,
       currency: 'PHP',
       country: 'PH',
