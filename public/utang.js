@@ -17,6 +17,8 @@ const amountInput = document.querySelector('#payment-amount');
 const recordButton = document.querySelector('#record-payment');
 const paymentStatus = document.querySelector('#payment-status');
 const onlineButton = document.querySelector('#online-payment');
+const onlineMethod = document.querySelector('#online-method');
+const onlineMethodField = document.querySelector('#online-method-field');
 const onlineNote = document.querySelector('#online-payment-note');
 let onlineEnabled = false;
 const pendingPayments = new Map();
@@ -57,7 +59,7 @@ function showAccount(sale) {
   detail.hidden = false;
   const pending = pendingPayments.get(sale.sale_id);
   form.hidden = sale.balance_centavos === 0 && !pending;
-  onlineButton.hidden = onlineNote.hidden = !onlineEnabled || Boolean(pending) || sale.balance_centavos < 100;
+  onlineMethodField.hidden = onlineButton.hidden = onlineNote.hidden = !onlineEnabled || Boolean(pending) || sale.balance_centavos < 100;
   amountInput.max = ((pending?.amount_centavos ?? sale.balance_centavos) / 100).toFixed(2);
   amountInput.value = pending ? (pending.amount_centavos / 100).toFixed(2) : '';
   amountInput.readOnly = Boolean(pending);
@@ -140,7 +142,7 @@ async function startOnlinePayment(saleId, amount) {
     const checkout = await getJson('/api/demo-payments', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sale_id: saleId, amount_centavos: amount }),
+      body: JSON.stringify({ sale_id: saleId, amount_centavos: amount, channel: onlineMethod.value }),
     });
     window.location.assign(checkout.checkout_url);
   } catch (error) {
@@ -152,7 +154,9 @@ async function startOnlinePayment(saleId, amount) {
 
 async function initializeLedger() {
   const settings = await getJson('/api/demo-payments').catch(() => ({ enabled: false }));
-  onlineEnabled = settings.enabled;
+  const methods = settings.methods ?? [];
+  onlineMethod.replaceChildren(...methods.map(({ code, label }) => new Option(label, code)));
+  onlineEnabled = settings.enabled && methods.length > 0;
   await loadLedger();
   const params = new URLSearchParams(window.location.search);
   const reference = params.get('checkout');

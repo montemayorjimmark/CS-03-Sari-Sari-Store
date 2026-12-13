@@ -2,6 +2,12 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { createUtangStore } from '../db/utang.js';
 import { createSalesStore, SaleError } from '../db/sales.js';
 
+export const demoPaymentMethods = [
+  { code: 'GCASH', label: 'GCash' },
+  { code: 'PAYMAYA', label: 'Maya' },
+  { code: 'GRABPAY', label: 'GrabPay' },
+];
+
 export function createXenditCheckout(database, {
   key = process.env.XENDIT_TEST_KEY,
   token = process.env.XENDIT_WEBHOOK_TOKEN,
@@ -56,7 +62,7 @@ export function createXenditCheckout(database, {
     if (amount > utang.get(saleId).balance_centavos) {
       throw new SaleError(409, 'Payment exceeds the remaining utang balance.');
     }
-    const { reference, sessionId, checkoutUrl } = await openCheckout(amount, saleId);
+    const { reference, sessionId, checkoutUrl } = await openCheckout(amount, input?.channel, saleId);
     save.run(reference, saleId, amount, sessionId);
     return { reference, checkout_url: checkoutUrl };
   }
@@ -65,13 +71,16 @@ export function createXenditCheckout(database, {
     requireEnabled();
     const { total, saleItems } = sales.quoteSale(input);
     if (total < 100) throw new SaleError(400, 'The demo sale total must be at least PHP 1.');
-    const { reference, sessionId, checkoutUrl } = await openCheckout(total);
+    const { reference, sessionId, checkoutUrl } = await openCheckout(total, input?.channel);
     const items = saleItems.map(({ product_id, quantity }) => ({ product_id, quantity }));
     saveSale.run(reference, total, JSON.stringify(items), sessionId);
     return { reference, checkout_url: checkoutUrl };
   }
 
-  async function openCheckout(amount, saleId) {
+  async function openCheckout(amount, channel, saleId) {
+    if (channel !== undefined && !demoPaymentMethods.some((method) => method.code === channel)) {
+      throw new SaleError(400, 'Choose GCash, Maya, or GrabPay for the demo payment.');
+    }
     const reference = 'xendit-' + randomUUID();
     const returnUrl = new URL('/payment-return.html', origin);
     returnUrl.searchParams.set('checkout', reference);
@@ -82,6 +91,7 @@ export function createXenditCheckout(database, {
       session_type: 'PAY',
       mode: 'PAYMENT_LINK',
       allow_save_payment_method: 'DISABLED',
+      ...(channel === undefined ? {} : { allowed_payment_channels: [channel] }),
       amount: amount / 100,
       currency: 'PHP',
       country: 'PH',

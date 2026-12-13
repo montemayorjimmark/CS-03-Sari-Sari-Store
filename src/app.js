@@ -8,7 +8,7 @@ import { createReportsStore, ReportPeriodError } from './db/reports.js';
 import { createProductRouter } from './routes/products.js';
 import { createSalesRouter } from './routes/sales.js';
 import { createUtangRouter } from './routes/utang.js';
-import { createXenditCheckout } from './services/xendit.js';
+import { createXenditCheckout, demoPaymentMethods } from './services/xendit.js';
 import { createReportsRouter } from './routes/reports.js';
 import { BarcodeLookupError, createBarcodeLookup } from './services/barcode.js';
 import { AccountError, createAccountsStore } from './db/accounts.js';
@@ -39,7 +39,7 @@ export function createApp(database, {
     response.sendStatus(204);
   });
   app.use('/api', requireUser);
-  app.get('/api/demo-payments', (_request, response) => response.json({ enabled: checkout.enabled }));
+  app.get('/api/demo-payments', (_request, response) => response.json({ enabled: checkout.enabled, methods: checkout.enabled ? demoPaymentMethods : [] }));
   app.post('/api/demo-payments', async (request, response) => {
     response.status(201).json(await checkout.start(request.body));
   });

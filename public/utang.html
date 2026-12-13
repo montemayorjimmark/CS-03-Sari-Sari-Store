@@ -57,6 +57,10 @@
                 <input id="payment-amount" class="mt-1 w-full rounded-md border border-stone-400 px-3 py-2" type="number" inputmode="decimal" min="0.01" step="0.01" required>
               </div>
               <button id="record-payment" class="rounded-md bg-emerald-800 px-4 py-2 font-medium text-white hover:bg-emerald-900 disabled:opacity-60">Record payment</button>
+              <div id="online-method-field" class="min-w-0 grow basis-40" hidden>
+                <label for="online-method" class="block text-sm font-medium">Online method (Demo)</label>
+                <select id="online-method" class="mt-1 w-full"></select>
+              </div>
               <button id="online-payment" class="rounded-md border border-emerald-800 px-4 py-2 font-medium text-emerald-800 disabled:opacity-60" type="submit" hidden>Pay online (Demo)</button>
             </form>
             <p id="online-payment-note" class="mt-2 text-sm text-stone-700" hidden>Xendit test checkout uses virtual funds.</p>

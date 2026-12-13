@@ -74,7 +74,7 @@ function renderCreditFields(total = cartTotal()) {
   creditFields.hidden = !isUtang;
   creditFields.disabled = saving || !isUtang;
   recordButton.textContent = isUtang ? 'Record utang sale' :
-    methodInput.value === 'online' ? 'Pay online (Demo)' : 'Record cash sale';
+    methodInput.selectedOptions[0]?.dataset.channel ? 'Pay online (Demo)' : 'Record cash sale';
   const upfront = Math.round(upfrontInput.valueAsNumber * 100);
   balanceOutput.value = Number.isSafeInteger(total) && Number.isSafeInteger(upfront)
     ? formatPrice(Math.max(0, total - upfront))
@@ -187,7 +187,9 @@ upfrontInput.addEventListener('input', () => renderCreditFields());
 recordButton.addEventListener('click', async () => {
   if (recordButton.disabled) return;
   const items = Array.from(cart, ([product_id, quantity]) => ({ product_id, quantity }));
-  const payload = { items, expected_total_centavos: cartTotal(), payment_method: methodInput.value };
+  const channel = methodInput.selectedOptions[0]?.dataset.channel;
+  const payload = { items, expected_total_centavos: cartTotal(), payment_method: channel ? 'online' : methodInput.value };
+  if (channel) payload.channel = channel;
   if (payload.payment_method === 'utang') {
     if (!customerInput.reportValidity() || !upfrontInput.reportValidity()) return;
     const customerName = customerInput.value.trim();
@@ -241,9 +243,12 @@ recordButton.addEventListener('click', async () => {
 });
 
 async function initializeSales() {
-  const online = methodInput.querySelector('option[value="online"]');
-  const settings = await getJson('/api/demo-payments').catch(() => ({ enabled: false }));
-  online.hidden = online.disabled = !settings.enabled;
+  const settings = await getJson('/api/demo-payments').catch(() => ({ methods: [] }));
+  for (const { code, label } of settings.methods ?? []) {
+    const option = new Option(label + ' (Demo)', code);
+    option.dataset.channel = code;
+    methodInput.add(option);
+  }
   const params = new URLSearchParams(window.location.search);
   const reference = params.get('flow') === 'sales' ? params.get('checkout') : null;
   if (reference) {
