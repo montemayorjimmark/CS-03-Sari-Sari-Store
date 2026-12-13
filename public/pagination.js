@@ -1,4 +1,4 @@
-const pageSize = 10;
+const pageSize = 5;
 
 export function createPagination(controls, render) {
   const previous = controls.querySelector('[data-previous]');
