@@ -17,6 +17,8 @@
     p,li,dd{overflow-wrap:anywhere}
     a{color:var(--accent);text-underline-offset:.2em}
     a:focus-visible{outline:.14rem solid var(--accent);outline-offset:.2rem}
+    .back-link{display:inline-flex;align-items:center;min-height:44px;margin-bottom:1rem;padding:.35rem .75rem;border:1px solid var(--line);border-radius:.5rem;background:var(--panel);font-weight:650;text-decoration:none}
+    .back-link:hover{text-decoration:underline}
     section{margin-top:2rem}
     header>p{margin-top:.75rem;max-width:66ch}
     .eyebrow{color:var(--accent);font-weight:700;font-size:.85rem}
@@ -47,6 +49,7 @@
 </head>
 <body>
   <main>
+    <a class="back-link" href="/">Back to store</a>
     <header>
       <div class="eyebrow">Pangasinan State University · ELEC3 · Group 4 · CS-03</div>
       <h1>Sari-Sari Store System Architecture</h1>
