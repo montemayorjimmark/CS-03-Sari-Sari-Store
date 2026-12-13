@@ -2,6 +2,13 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { createUtangStore } from '../db/utang.js';
 import { createSalesStore, SaleError } from '../db/sales.js';
 
+class CheckoutRequestError extends SaleError {
+  constructor(providerStatus, code) {
+    super(502, 'Xendit rejected the test checkout (HTTP ' + providerStatus + ')' + code + '.');
+    this.providerStatus = providerStatus;
+  }
+}
+
 export const demoPaymentMethods = [
   { code: 'GCASH', label: 'GCash' },
   { code: 'PAYMAYA', label: 'Maya' },
@@ -44,7 +51,7 @@ export function createXenditCheckout(database, {
           ? ' (' + error.error_code + ')'
           : '';
         console.warn('Xendit test checkout HTTP ' + result.status + code);
-        throw new SaleError(502, 'Xendit rejected the test checkout (HTTP ' + result.status + ')' + code + '.');
+        throw new CheckoutRequestError(result.status, code);
       }
       return await result.json();
     } catch (error) {
@@ -86,24 +93,48 @@ export function createXenditCheckout(database, {
     returnUrl.searchParams.set('checkout', reference);
     if (saleId === undefined) returnUrl.searchParams.set('flow', 'sales');
     else returnUrl.searchParams.set('sale', saleId);
-    const session = await request('/sessions', {
-      reference_id: reference,
-      session_type: 'PAY',
-      mode: 'PAYMENT_LINK',
-      allow_save_payment_method: 'DISABLED',
-      ...(channel === undefined ? {} : { allowed_payment_channels: [channel] }),
-      amount: amount / 100,
-      currency: 'PHP',
-      country: 'PH',
-      description: 'CS-03 test payment',
-      success_return_url: returnUrl.href,
-      cancel_return_url: returnUrl.href,
-    });
+    let session;
+    try {
+      session = await request('/sessions', {
+        reference_id: reference,
+        session_type: 'PAY',
+        mode: 'PAYMENT_LINK',
+        allow_save_payment_method: 'DISABLED',
+        ...(channel === undefined ? {} : { allowed_payment_channels: [channel] }),
+        amount: amount / 100,
+        currency: 'PHP',
+        country: 'PH',
+        description: 'CS-03 test payment',
+        success_return_url: returnUrl.href,
+        cancel_return_url: returnUrl.href,
+      });
+    } catch (error) {
+      if (!(error instanceof CheckoutRequestError) || error.providerStatus !== 403) throw error;
+      return openInvoice(reference, amount, channel, returnUrl.href);
+    }
     const url = URL.parse(session.payment_link_url ?? '');
     if (!/^ps-[a-zA-Z0-9]+$/.test(session.payment_session_id ?? '') || url?.protocol !== 'https:') {
       throw new SaleError(502, 'Xendit did not return a valid test checkout.');
     }
     return { reference, sessionId: session.payment_session_id, checkoutUrl: url.href };
+  }
+
+  async function openInvoice(reference, amount, channel, returnUrl) {
+    const invoice = await request('/v2/invoices', {
+      external_id: reference,
+      amount: amount / 100,
+      currency: 'PHP',
+      description: 'CS-03 test payment',
+      invoice_duration: 1800,
+      success_redirect_url: returnUrl,
+      failure_redirect_url: returnUrl,
+      ...(channel === undefined ? {} : { payment_methods: [channel] }),
+    });
+    const url = URL.parse(invoice.invoice_url ?? '');
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(invoice.id ?? '') || url?.protocol !== 'https:') {
+      throw new SaleError(502, 'Xendit did not return a valid test payment link.');
+    }
+    return { reference, sessionId: 'invoice:' + invoice.id, checkoutUrl: url.href };
   }
 
   async function check(reference) {
@@ -131,6 +162,21 @@ export function createXenditCheckout(database, {
   }
 
   async function verifiedStatus(entry) {
+    if (entry.session_id.startsWith('invoice:')) {
+      const id = entry.session_id.slice('invoice:'.length);
+      const invoice = await request('/v2/invoices/' + encodeURIComponent(id));
+      if (invoice.external_id !== entry.reference || invoice.id !== id ||
+          invoice.currency !== 'PHP' || Math.round(invoice.amount * 100) !== entry.amount_centavos) {
+        throw new SaleError(502, 'Xendit returned unexpected payment link details.');
+      }
+      if (invoice.status === 'PAID' || invoice.status === 'SETTLED') {
+        if (Math.round(invoice.paid_amount * 100) !== entry.amount_centavos) {
+          throw new SaleError(502, 'The confirmed amount does not match the payment link.');
+        }
+        return 'COMPLETED';
+      }
+      return invoice.status === 'PENDING' ? 'ACTIVE' : invoice.status;
+    }
     const session = await request('/sessions/' + entry.session_id);
     if (session.reference_id !== entry.reference || session.payment_session_id !== entry.session_id ||
         session.currency !== 'PHP' || Math.round(session.amount * 100) !== entry.amount_centavos) {
@@ -146,8 +192,10 @@ export function createXenditCheckout(database, {
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
       throw new SaleError(403, 'Invalid webhook token.');
     }
-    const reference = event?.data?.reference_id;
-    if (event?.event === 'payment_session.completed' && typeof reference === 'string' && (find.get(reference) || findSale.get(reference))) {
+    const reference = event?.event === 'payment_session.completed'
+      ? event.data?.reference_id
+      : ['PAID', 'SETTLED'].includes(event?.status) ? event.external_id : undefined;
+    if (typeof reference === 'string' && (find.get(reference) || findSale.get(reference))) {
       await check(reference);
     }
   }

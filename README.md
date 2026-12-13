@@ -244,3 +244,8 @@ again when recording the confirmed demo sale. Until confirmation, the cart does
 not deduct stock. If prices or availability change during checkout, review the
 sale instead of submitting a second payment. The sales history shows the demo
 payment reference once the sale is recorded.
+
+If Xendit rejects Payment Session creation with HTTP 403, the app tries a
+test Payment Link. To receive confirmations from this fallback, configure the
+Payment Link webhook in Xendit Test Mode to the same URL as Payment Session
+Completed. The return page also checks the provider directly.
