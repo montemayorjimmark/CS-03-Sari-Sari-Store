@@ -237,3 +237,10 @@ Open an unpaid sale in the Utang Ledger, enter a payment amount, and select
 The ledger records the payment and displays its reference after server
 verification. If the balance changed during checkout and can no longer cover
 the payment, the app rejects the ledger update. Use test instruments only.
+
+On the Sales page, add products and select **Pay online (Demo)** as the payment
+method. The app verifies availability and pricing before opening Xendit and
+again when recording the confirmed demo sale. Until confirmation, the cart does
+not deduct stock. If prices or availability change during checkout, review the
+sale instead of submitting a second payment. The sales history shows the demo
+payment reference once the sale is recorded.

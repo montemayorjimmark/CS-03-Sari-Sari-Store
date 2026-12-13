@@ -1,6 +1,6 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { createUtangStore } from '../db/utang.js';
-import { SaleError } from '../db/sales.js';
+import { createSalesStore, SaleError } from '../db/sales.js';
 
 export function createXenditCheckout(database, {
   key = process.env.XENDIT_TEST_KEY,
@@ -10,6 +10,9 @@ export function createXenditCheckout(database, {
 } = {}) {
   const enabled = Boolean(key?.startsWith('xnd_development_') && token && origin?.startsWith('https://'));
   const utang = createUtangStore(database);
+  const sales = createSalesStore(database);
+  const findSale = database.prepare('SELECT * FROM sales_checkouts WHERE reference = ?');
+  const saveSale = database.prepare('INSERT INTO sales_checkouts (reference, amount_centavos, items_json, session_id) VALUES (?, ?, ?, ?)');
   const find = database.prepare('SELECT * FROM utang_checkouts WHERE reference = ?');
   const save = database.prepare('INSERT INTO utang_checkouts VALUES (?, ?, ?, ?)');
   const completed = database.prepare('SELECT 1 FROM utang_payments WHERE sale_id = ? AND request_id = ?');
@@ -53,10 +56,27 @@ export function createXenditCheckout(database, {
     if (amount > utang.get(saleId).balance_centavos) {
       throw new SaleError(409, 'Payment exceeds the remaining utang balance.');
     }
+    const { reference, sessionId, checkoutUrl } = await openCheckout(amount, saleId);
+    save.run(reference, saleId, amount, sessionId);
+    return { reference, checkout_url: checkoutUrl };
+  }
+
+  async function startSale(input) {
+    requireEnabled();
+    const { total, saleItems } = sales.quoteSale(input);
+    if (total < 100) throw new SaleError(400, 'The demo sale total must be at least PHP 1.');
+    const { reference, sessionId, checkoutUrl } = await openCheckout(total);
+    const items = saleItems.map(({ product_id, quantity }) => ({ product_id, quantity }));
+    saveSale.run(reference, total, JSON.stringify(items), sessionId);
+    return { reference, checkout_url: checkoutUrl };
+  }
+
+  async function openCheckout(amount, saleId) {
     const reference = 'xendit-' + randomUUID();
     const returnUrl = new URL('/payment-return.html', origin);
     returnUrl.searchParams.set('checkout', reference);
-    returnUrl.searchParams.set('sale', saleId);
+    if (saleId === undefined) returnUrl.searchParams.set('flow', 'sales');
+    else returnUrl.searchParams.set('sale', saleId);
     const session = await request('/sessions', {
       reference_id: reference,
       session_type: 'PAY',
@@ -73,25 +93,40 @@ export function createXenditCheckout(database, {
     if (!/^ps-[a-zA-Z0-9]+$/.test(session.payment_session_id ?? '') || url?.protocol !== 'https:') {
       throw new SaleError(502, 'Xendit did not return a valid test checkout.');
     }
-    save.run(reference, saleId, amount, session.payment_session_id);
-    return { reference, checkout_url: url.href };
+    return { reference, sessionId: session.payment_session_id, checkoutUrl: url.href };
   }
 
   async function check(reference) {
     requireEnabled();
     const entry = find.get(reference);
-    if (!entry) throw new SaleError(404, 'Demo payment not found.');
+    const saleEntry = entry ? undefined : findSale.get(reference);
+    if (!entry && !saleEntry) throw new SaleError(404, 'Demo payment not found.');
+    if (saleEntry) {
+      if (saleEntry.sale_id) return { reference, sale_id: saleEntry.sale_id, status: 'COMPLETED' };
+      const status = await verifiedStatus(saleEntry);
+      if (status !== 'COMPLETED') return { reference, status };
+      const sale = sales.recordOnlineSale(reference, {
+        items: JSON.parse(saleEntry.items_json),
+        expected_total_centavos: saleEntry.amount_centavos,
+      });
+      return { reference, sale_id: sale.id, status };
+    }
     const result = { reference, sale_id: entry.sale_id };
     if (completed.get(entry.sale_id, reference)) return { ...result, status: 'COMPLETED' };
+    const status = await verifiedStatus(entry);
+    if (status === 'COMPLETED') {
+      utang.recordPayment(entry.sale_id, { amount_centavos: entry.amount_centavos, request_id: reference });
+    }
+    return { ...result, status };
+  }
+
+  async function verifiedStatus(entry) {
     const session = await request('/sessions/' + entry.session_id);
-    if (session.reference_id !== reference || session.payment_session_id !== entry.session_id ||
+    if (session.reference_id !== entry.reference || session.payment_session_id !== entry.session_id ||
         session.currency !== 'PHP' || Math.round(session.amount * 100) !== entry.amount_centavos) {
       throw new SaleError(502, 'Xendit returned unexpected checkout details.');
     }
-    if (session.status === 'COMPLETED') {
-      utang.recordPayment(entry.sale_id, { amount_centavos: entry.amount_centavos, request_id: reference });
-    }
-    return { ...result, status: session.status };
+    return session.status;
   }
 
   async function webhook(supplied, event) {
@@ -102,10 +137,10 @@ export function createXenditCheckout(database, {
       throw new SaleError(403, 'Invalid webhook token.');
     }
     const reference = event?.data?.reference_id;
-    if (event?.event === 'payment_session.completed' && typeof reference === 'string' && find.get(reference)) {
+    if (event?.event === 'payment_session.completed' && typeof reference === 'string' && (find.get(reference) || findSale.get(reference))) {
       await check(reference);
     }
   }
 
-  return { enabled, start, check, webhook };
+  return { enabled, start, startSale, check, webhook };
 }

@@ -73,7 +73,8 @@ function renderCreditFields(total = cartTotal()) {
   methodInput.disabled = saving;
   creditFields.hidden = !isUtang;
   creditFields.disabled = saving || !isUtang;
-  recordButton.textContent = isUtang ? 'Record utang sale' : 'Record cash sale';
+  recordButton.textContent = isUtang ? 'Record utang sale' :
+    methodInput.value === 'online' ? 'Pay online (Demo)' : 'Record cash sale';
   const upfront = Math.round(upfrontInput.valueAsNumber * 100);
   balanceOutput.value = Number.isSafeInteger(total) && Number.isSafeInteger(upfront)
     ? formatPrice(Math.max(0, total - upfront))
@@ -131,6 +132,12 @@ function renderHistory() {
       lines.append(line);
     }
     detail.append(heading, time);
+    if (sale.online_reference) {
+      const online = document.createElement('p');
+      online.className = 'break-all text-xs text-stone-600';
+      online.textContent = 'Xendit demo reference ' + sale.online_reference;
+      detail.append(online);
+    }
     if (sale.utang) {
       const credit = document.createElement('p');
       credit.textContent = 'Utang for ' + sale.utang.customer_name + ' · Balance ' + formatPrice(sale.utang.balance_centavos);
@@ -204,11 +211,16 @@ recordButton.addEventListener('click', async () => {
   saleStatus.textContent = 'Recording sale.';
   renderCart();
   try {
-    const saved = await getJson('/api/sales', {
+    const isOnline = payload.payment_method === 'online';
+    const saved = await getJson(isOnline ? '/api/demo-payments/sales' : '/api/sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+    if (isOnline) {
+      window.location.assign(saved.checkout_url);
+      return;
+    }
     cart.clear();
     customerInput.value = '';
     upfrontInput.value = '0';
@@ -218,7 +230,7 @@ recordButton.addEventListener('click', async () => {
       : 'Sale #' + saved.id + ' recorded for ' + formatPrice(saved.total_centavos) + '.';
     await Promise.all([loadProducts(), loadHistory()]);
   } catch (error) {
-    saleStatus.textContent = error.status >= 400 && error.status < 500
+    saleStatus.textContent = payload.payment_method === 'online' || (error.status >= 400 && error.status < 500)
       ? error.message
       : 'Could not confirm the sale. Check Recent sales before trying again.';
     await Promise.all([loadProducts(), loadHistory()]);
@@ -228,5 +240,28 @@ recordButton.addEventListener('click', async () => {
   }
 });
 
-loadProducts();
-loadHistory();
+async function initializeSales() {
+  const online = methodInput.querySelector('option[value="online"]');
+  const settings = await getJson('/api/demo-payments').catch(() => ({ enabled: false }));
+  online.hidden = online.disabled = !settings.enabled;
+  const params = new URLSearchParams(window.location.search);
+  const reference = params.get('flow') === 'sales' ? params.get('checkout') : null;
+  if (reference) {
+    saleStatus.textContent = 'Checking Xendit test payment.';
+    try {
+      const result = await getJson('/api/demo-payments/' + encodeURIComponent(reference) + '/check', { method: 'POST' });
+      if (result.status === 'COMPLETED') {
+        saleStatus.textContent = 'Demo payment confirmed. Sale #' + result.sale_id + ' recorded.';
+      } else {
+        saleStatus.textContent = result.status === 'ACTIVE'
+          ? 'Payment is unconfirmed. Refresh this page to check again.'
+          : 'Demo payment did not complete.';
+      }
+    } catch (error) {
+      saleStatus.textContent = 'Could not confirm the demo sale. ' + error.message;
+    }
+  }
+  await Promise.all([loadProducts(), loadHistory()]);
+}
+
+initializeSales();

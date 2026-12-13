@@ -17,7 +17,7 @@ export function createSalesStore(database) {
     VALUES (?, ?, ?, ?, ?)
   `);
   const deductStock = database.prepare('UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?');
-  const recentSales = database.prepare('SELECT * FROM sales ORDER BY id DESC LIMIT 50');
+  const recentSales = database.prepare('SELECT sales.*, checkout.reference AS online_reference FROM sales LEFT JOIN sales_checkouts AS checkout ON checkout.sale_id = sales.id ORDER BY sales.id DESC LIMIT 50');
   const findUtang = database.prepare('SELECT * FROM utang_balances WHERE sale_id = ?');
   const insertUtang = database.prepare(`
     INSERT INTO utang_sales (sale_id, customer_name, initial_paid_centavos) VALUES (?, ?, ?)
@@ -28,7 +28,8 @@ export function createSalesStore(database) {
   `);
 
   function listRecentSales() {
-    return recentSales.all().map((sale) => {
+    return recentSales.all().map(({ online_reference, ...sale }) => {
+      if (online_reference) sale.online_reference = online_reference;
       const items = saleItemsById.all(sale.id).map((item) => ({ ...item }));
       const utang = findUtang.get(sale.id);
       return utang ? { ...sale, items, utang: { ...utang } } : { ...sale, items };
@@ -55,36 +56,53 @@ export function createSalesStore(database) {
     return saveSale(input, { customerName, initialPaid });
   }
 
-  function saveSale(input, credit) {
+  function quoteSale(input) {
     const items = validateItems(input);
     const expectedTotal = input.expected_total_centavos;
     if (expectedTotal !== undefined && (!Number.isSafeInteger(expectedTotal) || expectedTotal < 1)) {
-      throw new SaleError(400, 'Enter a valid expected total.');
+    throw new SaleError(400, 'Enter a valid expected total.');
     }
-    return withWriteTransaction(database, () => {
-      const saleItems = [];
-      let total = 0;
-      for (const { product_id, quantity } of items) {
-        const product = findProduct.get(product_id);
-        if (!product) throw new SaleError(404, 'Product ' + product_id + ' was not found.');
-        if (quantity > product.stock_quantity) {
-          throw new SaleError(409, 'Not enough stock for ' + product.name + '.');
-        }
-        total += product.price_centavos * quantity;
-        if (!Number.isSafeInteger(total)) {
-          throw new SaleError(400, 'The sale total is too large.');
-        }
-        saleItems.push({
-          product_id,
-          product_name: product.name,
-          quantity,
-          unit_price_centavos: product.price_centavos,
-        });
+    const saleItems = [];
+    let total = 0;
+    for (const { product_id, quantity } of items) {
+      const product = findProduct.get(product_id);
+      if (!product) throw new SaleError(404, 'Product ' + product_id + ' was not found.');
+      if (quantity > product.stock_quantity) {
+        throw new SaleError(409, 'Not enough stock for ' + product.name + '.');
       }
+      total += product.price_centavos * quantity;
+      if (!Number.isSafeInteger(total)) {
+        throw new SaleError(400, 'The sale total is too large.');
+      }
+      saleItems.push({
+        product_id,
+        product_name: product.name,
+        quantity,
+        unit_price_centavos: product.price_centavos,
+      });
+    }
 
-      if (expectedTotal !== undefined && total !== expectedTotal) {
-        throw new SaleError(409, 'A price changed. Review the updated total before recording the sale.');
+    if (expectedTotal !== undefined && total !== expectedTotal) {
+      throw new SaleError(409, 'A price changed. Review the updated total before recording the sale.');
+    }
+    return { total, saleItems };
+  }
+
+  const checkoutByRef = database.prepare('SELECT * FROM sales_checkouts WHERE reference = ?');
+  const completeCheckout = database.prepare('UPDATE sales_checkouts SET sale_id = ? WHERE reference = ?');
+
+  function recordOnlineSale(reference, input) {
+    return saveSale(input, null, reference);
+  }
+
+  function saveSale(input, credit, reference) {
+    return withWriteTransaction(database, () => {
+      if (reference) {
+        const existing = checkoutByRef.get(reference);
+        if (!existing) throw new SaleError(404, 'Demo sale checkout not found.');
+        if (existing.sale_id) return { id: existing.sale_id };
       }
+      const { total, saleItems } = quoteSale(input);
       if (credit && credit.initialPaid >= total) {
         throw new SaleError(400, 'An utang sale needs an unpaid balance. Use cash for a fully paid sale.');
       }
@@ -99,11 +117,12 @@ export function createSalesStore(database) {
         insertUtang.run(sale.id, credit.customerName, credit.initialPaid);
         return { ...sale, items: saleItems, utang: { ...findUtang.get(sale.id) } };
       }
+      if (reference) completeCheckout.run(sale.id, reference);
       return { ...sale, items: saleItems };
     });
   }
 
-  return { listRecentSales, recordCashSale, recordSale };
+  return { listRecentSales, recordCashSale, recordSale, quoteSale, recordOnlineSale };
 }
 
 function validateItems(input) {

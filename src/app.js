@@ -43,6 +43,9 @@ export function createApp(database, {
   app.post('/api/demo-payments', async (request, response) => {
     response.status(201).json(await checkout.start(request.body));
   });
+  app.post('/api/demo-payments/sales', async (request, response) => {
+    response.status(201).json(await checkout.startSale(request.body));
+  });
   app.post('/api/demo-payments/:reference/check', async (request, response) => {
     response.json(await checkout.check(request.params.reference));
   });
