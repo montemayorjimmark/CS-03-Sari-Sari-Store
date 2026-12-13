@@ -73,6 +73,11 @@
           <h2 id="history-heading" class="text-lg font-semibold">Recent sales</h2>
           <p id="history-status" class="mt-2 text-sm text-stone-700" role="status">Loading sales.</p>
           <ul id="sale-history" class="divide-y divide-stone-200"></ul>
+          <nav class="list-pagination mt-3 flex flex-wrap items-center gap-2 text-sm" aria-label="Sales history pagination" hidden>
+            <button type="button" class="rounded-md border border-stone-300 px-3 disabled:opacity-50" data-previous>Previous</button>
+            <span role="status" data-page></span>
+            <button type="button" class="rounded-md border border-stone-300 px-3 disabled:opacity-50" data-next>Next</button>
+          </nav>
         </section>
       </div>
     </main>

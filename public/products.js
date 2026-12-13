@@ -1,3 +1,4 @@
+import { createPagination } from './pagination.js';
 import { formatPrice, getJson } from './store-client.js';
 
 const form = document.querySelector('#product-form');
@@ -23,6 +24,7 @@ const barcodeForm = document.querySelector('#barcode-form');
 const barcodeInput = document.querySelector('#product-barcode');
 const lookupButton = document.querySelector('#lookup-barcode');
 const barcodeStatus = document.querySelector('#barcode-status');
+const pages = createPagination(document.querySelector('.list-pagination'), renderProducts);
 let activeProducts = [];
 let editingId = null;
 let saving = false;
@@ -76,7 +78,7 @@ function renderProducts() {
     return matchesStock && product.name.toLowerCase().includes(search);
   });
   inventoryRows.replaceChildren();
-  for (const product of products) {
+  for (const product of pages.slice(products)) {
     const row = inventoryRows.insertRow();
     const name = row.insertCell();
     name.className = 'inventory-product-name';
@@ -143,14 +145,20 @@ async function loadProducts() {
 
 function clearInventory() {
   activeProducts = [];
+  pages.slice([]);
   inventoryRows.replaceChildren();
   inventoryTable.hidden = true;
   inventorySummary.hidden = true;
   inventoryFilters.hidden = true;
 }
 
-searchInput.addEventListener('input', renderProducts);
-stockFilter.addEventListener('change', renderProducts);
+function applyInventoryFilters() {
+  pages.reset();
+  renderProducts();
+}
+
+searchInput.addEventListener('input', applyInventoryFilters);
+stockFilter.addEventListener('change', applyInventoryFilters);
 
 async function loadArchivedProducts() {
   try {

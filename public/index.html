@@ -62,6 +62,11 @@
               <tbody id="inventory-rows" class="divide-y divide-stone-200"></tbody>
             </table>
           </div>
+          <nav class="list-pagination mt-3 flex flex-wrap items-center gap-2 text-sm" aria-label="Inventory pagination" hidden>
+            <button type="button" class="rounded-md border border-stone-300 px-3 disabled:opacity-50" data-previous>Previous</button>
+            <span role="status" data-page></span>
+            <button type="button" class="rounded-md border border-stone-300 px-3 disabled:opacity-50" data-next>Next</button>
+          </nav>
           <p id="inventory-action-status" class="owner-only mt-3 text-sm" role="status"></p>
           <details id="archived-products-panel" class="owner-only mt-4 border-t border-stone-200 pt-3">
             <summary class="cursor-pointer text-sm font-medium text-emerald-800">Removed products</summary>

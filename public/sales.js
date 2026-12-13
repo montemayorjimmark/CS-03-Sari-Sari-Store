@@ -1,3 +1,4 @@
+import { createPagination } from './pagination.js';
 import { formatPrice, formatStoreDate, getJson } from './store-client.js';
 
 const itemForm = document.querySelector('#sale-item-form');
@@ -106,39 +107,47 @@ async function loadProducts() {
   renderCart();
 }
 
+const historyPages = createPagination(document.querySelector('.list-pagination'), renderHistory);
+let sales = [];
+
+function renderHistory() {
+  historyList.replaceChildren();
+  for (const sale of historyPages.slice(sales)) {
+    const row = document.createElement('li');
+    row.className = 'py-3 text-sm';
+    const detail = document.createElement('details');
+    const heading = document.createElement('summary');
+    heading.className = 'cursor-pointer font-medium';
+    heading.textContent = 'Sale #' + sale.id + ' · ' + formatPrice(sale.total_centavos);
+    const time = document.createElement('time');
+    time.className = 'mt-1 block text-stone-600';
+    time.dateTime = sale.created_at;
+    time.textContent = formatStoreDate(sale.created_at);
+    const lines = document.createElement('ul');
+    lines.className = 'mt-1 list-inside list-disc';
+    for (const item of sale.items) {
+      const line = document.createElement('li');
+      line.textContent = item.quantity + ' × ' + item.product_name + ' @ ' + formatPrice(item.unit_price_centavos);
+      lines.append(line);
+    }
+    detail.append(heading, time);
+    if (sale.utang) {
+      const credit = document.createElement('p');
+      credit.textContent = 'Utang for ' + sale.utang.customer_name + ' · Balance ' + formatPrice(sale.utang.balance_centavos);
+      detail.append(credit);
+    }
+    detail.append(lines);
+    row.append(detail);
+    historyList.append(row);
+  }
+  historyStatus.textContent = sales.length === 0 ? 'No sales recorded yet.' : '';
+}
+
 async function loadHistory() {
   try {
-    const sales = await getJson('/api/sales');
-    historyList.replaceChildren();
-    for (const sale of sales) {
-      const row = document.createElement('li');
-      row.className = 'py-3 text-sm';
-      const detail = document.createElement('details');
-      const heading = document.createElement('summary');
-      heading.className = 'cursor-pointer font-medium';
-      heading.textContent = 'Sale #' + sale.id + ' · ' + formatPrice(sale.total_centavos);
-      const time = document.createElement('time');
-      time.className = 'mt-1 block text-stone-600';
-      time.dateTime = sale.created_at;
-      time.textContent = formatStoreDate(sale.created_at);
-      const lines = document.createElement('ul');
-      lines.className = 'mt-1 list-inside list-disc';
-      for (const item of sale.items) {
-        const line = document.createElement('li');
-        line.textContent = item.quantity + ' × ' + item.product_name + ' @ ' + formatPrice(item.unit_price_centavos);
-        lines.append(line);
-      }
-      detail.append(heading, time);
-      if (sale.utang) {
-        const credit = document.createElement('p');
-        credit.textContent = 'Utang for ' + sale.utang.customer_name + ' · Balance ' + formatPrice(sale.utang.balance_centavos);
-        detail.append(credit);
-      }
-      detail.append(lines);
-      row.append(detail);
-      historyList.append(row);
-    }
-    historyStatus.textContent = sales.length === 0 ? 'No sales recorded yet.' : '';
+    sales = await getJson('/api/sales');
+    historyPages.reset();
+    renderHistory();
   } catch {
     historyStatus.textContent = 'Could not load recent sales. Reload this page to try again.';
   }
