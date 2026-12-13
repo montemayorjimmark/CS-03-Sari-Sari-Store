@@ -12,7 +12,6 @@
     <main class="store-workspace">
       <header class="store-header">
         <a class="store-brand" href="/">
-          <span class="store-mark" aria-hidden="true"></span>
           Sari-Sari Store
         </a>
         <nav class="store-navigation" aria-label="Store">
@@ -46,12 +45,12 @@
               <div class="ledger-balance flex flex-wrap justify-between gap-2 font-semibold"><dt>Remaining balance</dt><dd id="utang-balance" class="tabular-nums"></dd></div>
             </dl>
             <p id="payment-history-empty" class="mt-4 text-sm text-stone-700">No payments after checkout yet.</p>
+            <ul id="payment-history" class="mt-3 divide-y divide-stone-200" aria-label="Payment history"></ul>
             <nav id="payment-pages" class="list-pagination my-2 flex flex-wrap items-center gap-2 text-sm" aria-label="Payment history pagination" hidden>
               <button type="button" class="rounded-md border border-stone-300 px-3 disabled:opacity-50" data-previous>Previous</button>
               <span role="status" data-page></span>
               <button type="button" class="rounded-md border border-stone-300 px-3 disabled:opacity-50" data-next>Next</button>
             </nav>
-            <ul id="payment-history" class="mt-3 divide-y divide-stone-200" aria-label="Payment history"></ul>
             <form id="payment-form" class="mt-4 flex flex-wrap items-end gap-3 border-t border-stone-200 pt-4" hidden>
               <div class="min-w-0 grow basis-40">
                 <label for="payment-amount" class="block text-sm font-medium">Amount paid (PHP)</label>

@@ -18,8 +18,8 @@
     --store-muted: #50635e;
     --store-green: #08634f;
     --store-green-dark: #064938;
-    --store-line: #d9e4df;
-    --store-page: #f5f7f3;
+    --store-line: #e3d9c6;
+    --store-page: #faf5e9;
     --store-header: #13332d;
   }
 
@@ -52,7 +52,7 @@
   margin-inline: -1rem;
   margin-bottom: 1.5rem;
   padding: .7rem 1rem;
-  border-bottom: 3px solid #73c7a7;
+  border-bottom: 3px solid #d2a451;
   background: var(--store-header);
   color: #fff;
 }
@@ -68,36 +68,6 @@
   font-weight: 750;
   letter-spacing: -.025em;
   white-space: nowrap;
-}
-
-.store-mark {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  border-radius: .55rem;
-  background: #b7ead5;
-  color: #104538;
-}
-
-.store-mark::before {
-  content: '';
-  width: 1.1rem;
-  height: .87rem;
-  border: 2px solid currentColor;
-  border-top-width: 4px;
-  border-radius: .2rem .2rem .13rem .13rem;
-}
-
-.store-mark::after {
-  content: '';
-  position: absolute;
-  bottom: .68rem;
-  width: .22rem;
-  height: .34rem;
-  border-radius: .08rem .08rem 0 0;
-  background: currentColor;
 }
 
 .store-navigation {
@@ -137,6 +107,12 @@
 }
 
 .store-page-heading {
+  min-height: 4.75rem;
+  padding: .6rem .85rem;
+  border: 1px solid var(--store-line);
+  border-radius: .8rem;
+  background: linear-gradient(90deg, #fffaf0 42%, #fffaf055),
+    #fffaf0 url("/storefront-sketch.webp") right center / auto 8rem no-repeat;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -374,7 +350,7 @@
 .store-login {
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at top, #d0eadc, transparent 70%), #f2f7f3;
+  background: #f4ebd9;
 }
 
 .login-layout {
@@ -385,10 +361,13 @@
 
 .login-layout .store-card {
   border-top: 4px solid var(--store-green);
+  background: linear-gradient(to bottom, transparent 0, #fffdf8 13rem),
+    #fffdf8 url("/storefront-sketch.webp") top right / auto 13rem no-repeat;
   box-shadow: 0 16px 48px rgb(23 44 35 / 11%);
 }
 
 .login-brand {
+  margin-top: 4.5rem;
   color: var(--store-green-dark);
   margin-bottom: .45rem;
 }
