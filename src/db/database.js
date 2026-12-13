@@ -79,6 +79,13 @@ export function openDatabase(filename = process.env.DATABASE_PATH || defaultPath
         UNIQUE (sale_id, request_id)
       ) STRICT;
 
+      CREATE TABLE IF NOT EXISTS utang_checkouts (
+        reference TEXT PRIMARY KEY,
+        sale_id INTEGER NOT NULL REFERENCES utang_sales(sale_id),
+        amount_centavos INTEGER NOT NULL CHECK (amount_centavos > 0),
+        session_id TEXT NOT NULL UNIQUE
+      ) STRICT;
+
       CREATE INDEX IF NOT EXISTS sales_by_date ON sales(created_at);
       CREATE INDEX IF NOT EXISTS utang_payments_by_date ON utang_payments(created_at);
 

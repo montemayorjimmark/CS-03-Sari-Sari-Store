@@ -8,8 +8,12 @@ export function createUtangStore(database) {
   `);
   const find = database.prepare('SELECT * FROM utang_balances WHERE sale_id = ?');
   const payments = database.prepare(`
-    SELECT id, amount_centavos, created_at
-    FROM utang_payments WHERE sale_id = ? ORDER BY id
+    SELECT payment.id, payment.amount_centavos, payment.created_at,
+      checkout.reference AS online_reference
+    FROM utang_payments AS payment
+    LEFT JOIN utang_checkouts AS checkout
+      ON checkout.sale_id = payment.sale_id AND checkout.reference = payment.request_id
+    WHERE payment.sale_id = ? ORDER BY payment.id
   `);
   const findPayment = database.prepare(`
     SELECT id, amount_centavos, created_at FROM utang_payments

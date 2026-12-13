@@ -223,3 +223,17 @@ ChatGPT/Codex helped scaffold features, revise the UI, implement and run tests, 
 | Jim Mark Montemayor | `montemayorjimmark` | Group lead, app implementation, and project integration. |
 | Christian James Santos Abalos | `christianabalos` | Insufficient-stock validation test, merged in PR #1. |
 | Mark Neilson Correa Tol | `miwa-cmd` | Overpayment test for the utang ledger in `test/utang.test.js`. |
+
+### Optional Xendit test checkout
+
+Set `XENDIT_TEST_KEY` to a Xendit development key and `XENDIT_WEBHOOK_TOKEN`
+to the token from the Xendit dashboard. Render supplies the return origin.
+For other hosts, set `XENDIT_RETURN_ORIGIN` to the HTTPS origin of your app.
+Configure the Payment Session Completed webhook to use
+`https://YOUR-APP-HOST/api/demo-payments/webhook` in the test dashboard.
+
+Open an unpaid sale in the Utang Ledger, enter a payment amount, and select
+**Pay online (Demo)**. Choose an available test method on the hosted checkout.
+The ledger records the payment and displays its reference after server
+verification. If the balance changed during checkout and can no longer cover
+the payment, the app rejects the ledger update. Use test instruments only.

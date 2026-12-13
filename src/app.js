@@ -8,6 +8,7 @@ import { createReportsStore, ReportPeriodError } from './db/reports.js';
 import { createProductRouter } from './routes/products.js';
 import { createSalesRouter } from './routes/sales.js';
 import { createUtangRouter } from './routes/utang.js';
+import { createXenditCheckout } from './services/xendit.js';
 import { createReportsRouter } from './routes/reports.js';
 import { BarcodeLookupError, createBarcodeLookup } from './services/barcode.js';
 import { AccountError, createAccountsStore } from './db/accounts.js';
@@ -15,6 +16,7 @@ import { attachUser, createAccountsRouter, requireOwner, requireUser, restrictCr
 
 export function createApp(database, {
   lookupBarcode = createBarcodeLookup(),
+  checkout = createXenditCheckout(database),
   secureCookies = process.env.NODE_ENV === 'production',
 } = {}) {
   const app = express();
@@ -32,7 +34,18 @@ export function createApp(database, {
     response.json({ status: 'ok' });
   });
   app.use('/api/auth', createAccountsRouter(accounts, { secureCookies }));
+  app.post('/api/demo-payments/webhook', async (request, response) => {
+    await checkout.webhook(request.get('x-callback-token'), request.body);
+    response.sendStatus(204);
+  });
   app.use('/api', requireUser);
+  app.get('/api/demo-payments', (_request, response) => response.json({ enabled: checkout.enabled }));
+  app.post('/api/demo-payments', async (request, response) => {
+    response.status(201).json(await checkout.start(request.body));
+  });
+  app.post('/api/demo-payments/:reference/check', async (request, response) => {
+    response.json(await checkout.check(request.params.reference));
+  });
   app.get('/api/barcodes/:code', requireOwner, async (request, response) => {
     const product = await lookupBarcode(request.params.code);
     if (!product) {

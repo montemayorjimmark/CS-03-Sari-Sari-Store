@@ -16,6 +16,9 @@ const form = document.querySelector('#payment-form');
 const amountInput = document.querySelector('#payment-amount');
 const recordButton = document.querySelector('#record-payment');
 const paymentStatus = document.querySelector('#payment-status');
+const onlineButton = document.querySelector('#online-payment');
+const onlineNote = document.querySelector('#online-payment-note');
+let onlineEnabled = false;
 const pendingPayments = new Map();
 const optionDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' });
 let account;
@@ -54,6 +57,7 @@ function showAccount(sale) {
   detail.hidden = false;
   const pending = pendingPayments.get(sale.sale_id);
   form.hidden = sale.balance_centavos === 0 && !pending;
+  onlineButton.hidden = onlineNote.hidden = !onlineEnabled || Boolean(pending) || sale.balance_centavos < 100;
   amountInput.max = ((pending?.amount_centavos ?? sale.balance_centavos) / 100).toFixed(2);
   amountInput.value = pending ? (pending.amount_centavos / 100).toFixed(2) : '';
   amountInput.readOnly = Boolean(pending);
@@ -90,6 +94,10 @@ form.addEventListener('submit', async (event) => {
   const id = account.sale_id;
   const amount = Math.round(amountInput.valueAsNumber * 100);
   if (!Number.isSafeInteger(amount) || amount < 1) return;
+  if (event.submitter === onlineButton) {
+    await startOnlinePayment(id, amount);
+    return;
+  }
   const payment = pendingPayments.get(id) ?? {
     amount_centavos: amount,
     request_id: crypto.randomUUID(),
@@ -98,7 +106,7 @@ form.addEventListener('submit', async (event) => {
   saving = true;
   saleInput.disabled = true;
   amountInput.disabled = true;
-  recordButton.disabled = true;
+  recordButton.disabled = onlineButton.disabled = true;
   paymentStatus.textContent = 'Recording payment.';
   try {
     const result = await getJson('/api/utang/' + id + '/payments', {
@@ -120,11 +128,55 @@ form.addEventListener('submit', async (event) => {
     saving = false;
     saleInput.disabled = saleInput.options.length < 2;
     amountInput.disabled = false;
-    recordButton.disabled = false;
+    recordButton.disabled = onlineButton.disabled = false;
   }
 });
 
-loadLedger();
+async function startOnlinePayment(saleId, amount) {
+  saving = true;
+  saleInput.disabled = amountInput.disabled = recordButton.disabled = onlineButton.disabled = true;
+  paymentStatus.textContent = 'Opening Xendit test checkout.';
+  try {
+    const checkout = await getJson('/api/demo-payments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sale_id: saleId, amount_centavos: amount }),
+    });
+    window.location.assign(checkout.checkout_url);
+  } catch (error) {
+    paymentStatus.textContent = error.message;
+    saving = false;
+    saleInput.disabled = amountInput.disabled = recordButton.disabled = onlineButton.disabled = false;
+  }
+}
+
+async function initializeLedger() {
+  const settings = await getJson('/api/demo-payments').catch(() => ({ enabled: false }));
+  onlineEnabled = settings.enabled;
+  await loadLedger();
+  const params = new URLSearchParams(window.location.search);
+  const reference = params.get('checkout');
+  const id = params.get('sale');
+  if (!reference || !id || ![...saleInput.options].some((option) => option.value === id)) return;
+  saleInput.value = id;
+  try {
+    const result = await getJson('/api/demo-payments/' + encodeURIComponent(reference) + '/check', { method: 'POST' });
+    await loadLedger();
+    await loadAccount(saleInput.value);
+    if (result.status === 'COMPLETED') {
+      paymentStatus.textContent = 'Demo payment confirmed. Reference ' + result.reference;
+    } else {
+      paymentStatus.textContent = result.status === 'ACTIVE'
+        ? 'Payment is unconfirmed. Refresh this page to check again.'
+        : 'Demo payment did not complete.';
+    }
+  } catch (error) {
+    await loadAccount(saleInput.value);
+    paymentStatus.textContent = error.message;
+  }
+}
+
+initializeLedger();
 
 function renderPayments() {
   history.replaceChildren();
@@ -137,6 +189,12 @@ function renderPayments() {
     const amount = document.createElement('span');
     amount.textContent = formatPrice(payment.amount_centavos);
     row.append(time, amount);
+    if (payment.online_reference) {
+      const reference = document.createElement('p');
+      reference.className = 'w-full break-all text-xs text-stone-600';
+      reference.textContent = 'Xendit demo reference ' + payment.online_reference;
+      row.append(reference);
+    }
     history.append(row);
   }
   historyEmpty.hidden = payments.length > 0;
