@@ -37,6 +37,11 @@
   }
 }
 
+.store-app:not(.store-login) {
+  background: linear-gradient(#faf5e985, #faf5e975),
+    var(--store-page) url("/storefront-sketch.webp") right top 5rem / min(100%, 56rem) auto no-repeat;
+}
+
 .store-workspace {
   width: min(100% - 2rem, 72rem);
   margin-inline: auto;
@@ -111,8 +116,7 @@
   padding: .6rem .85rem;
   border: 1px solid var(--store-line);
   border-radius: .8rem;
-  background: linear-gradient(90deg, #fffaf0 42%, #fffaf055),
-    #fffaf0 url("/storefront-sketch.webp") right center / auto 8rem no-repeat;
+  background: #fffaf0e6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
