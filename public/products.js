@@ -131,11 +131,11 @@ function renderProducts() {
 async function loadProducts() {
   try {
     activeProducts = await requestProducts();
-    const outOfStock = activeProducts.filter((product) => product.stock_quantity === 0).length;
+    const totalStock = activeProducts.reduce((total, product) => total + BigInt(product.stock_quantity), 0n);
     const lowStock = activeProducts.filter((product) => product.is_low_stock && product.stock_quantity > 0).length;
     document.querySelector('#inventory-active-count').textContent = activeProducts.length;
     document.querySelector('#inventory-low-count').textContent = lowStock;
-    document.querySelector('#inventory-out-count').textContent = outOfStock;
+    document.querySelector('#inventory-stock-count').textContent = totalStock.toLocaleString('en-PH');
     inventorySummary.hidden = false;
     inventoryFilters.hidden = activeProducts.length === 0;
     renderProducts();
