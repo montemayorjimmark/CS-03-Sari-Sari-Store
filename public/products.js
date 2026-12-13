@@ -12,6 +12,10 @@ const formStatus = document.querySelector('#form-status');
 const inventoryTable = document.querySelector('#inventory-table');
 const inventoryRows = document.querySelector('#inventory-rows');
 const inventoryStatus = document.querySelector('#inventory-status');
+const inventorySummary = document.querySelector('#inventory-summary');
+const inventoryFilters = document.querySelector('#inventory-filters');
+const searchInput = document.querySelector('#inventory-search');
+const stockFilter = document.querySelector('#inventory-stock-filter');
 const inventoryActionStatus = document.querySelector('#inventory-action-status');
 const archivePanel = document.querySelector('#archived-products-panel');
 const archivedProducts = document.querySelector('#archived-products');
@@ -19,6 +23,7 @@ const barcodeForm = document.querySelector('#barcode-form');
 const barcodeInput = document.querySelector('#product-barcode');
 const lookupButton = document.querySelector('#lookup-barcode');
 const barcodeStatus = document.querySelector('#barcode-status');
+let activeProducts = [];
 let editingId = null;
 let saving = false;
 let currentLookup = 0;
@@ -62,61 +67,90 @@ function resetForm() {
   nameInput.focus();
 }
 
+function renderProducts() {
+  const search = searchInput.value.trim().toLowerCase();
+  const filter = stockFilter.value;
+  const products = activeProducts.filter((product) => {
+    const matchesStock = filter === 'all' ||
+      (filter === 'out' ? product.stock_quantity === 0 : product.is_low_stock && product.stock_quantity > 0);
+    return matchesStock && product.name.toLowerCase().includes(search);
+  });
+  inventoryRows.replaceChildren();
+  for (const product of products) {
+    const row = inventoryRows.insertRow();
+    const name = row.insertCell();
+    name.className = 'inventory-product-name';
+    name.textContent = product.name;
+    const price = row.insertCell();
+    price.className = 'inventory-product-price';
+    price.textContent = formatPrice(product.price_centavos);
+    const stock = row.insertCell();
+    stock.className = 'inventory-product-stock';
+    stock.textContent = product.stock_quantity;
+    if (product.is_low_stock) {
+      const alert = document.createElement('span');
+      alert.className = 'stock-badge';
+      alert.dataset.stock = product.stock_quantity === 0 ? 'out' : 'low';
+      alert.textContent = product.stock_quantity === 0 ? 'Out of stock' : 'Low stock';
+      stock.append(alert);
+    }
+    const action = row.insertCell();
+    action.className = 'owner-only inventory-product-actions';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'rounded-md px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-50';
+    edit.textContent = 'Edit';
+    edit.setAttribute('aria-label', 'Edit ' + product.name);
+    edit.addEventListener('click', () => beginEdit(product));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'rounded-md px-2 py-1 font-medium text-red-700 hover:bg-red-50';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', 'Remove ' + product.name);
+    remove.addEventListener('click', () => {
+      if (!saving && window.confirm('Remove ' + product.name + ' from Inventory and Sales?')) {
+        changeArchivedProduct(product, remove, true);
+      }
+    });
+    action.append(edit, remove);
+  }
+  inventoryTable.hidden = products.length === 0;
+  if (activeProducts.length === 0) {
+    inventoryStatus.textContent = 'No products yet.';
+  } else if (products.length === 0) {
+    inventoryStatus.textContent = 'No products match your filters.';
+  } else {
+    inventoryStatus.textContent = products.length + ' of ' + activeProducts.length + ' products';
+  }
+}
+
 async function loadProducts() {
   try {
-    const products = await requestProducts();
-    inventoryRows.replaceChildren();
-    for (const product of products) {
-      const row = inventoryRows.insertRow();
-      for (const value of [product.name, formatPrice(product.price_centavos)]) {
-        const cell = row.insertCell();
-        cell.className = 'px-2 py-3 break-words';
-        cell.textContent = value;
-      }
-      const stock = row.insertCell();
-      stock.className = 'px-2 py-3';
-      stock.textContent = product.stock_quantity;
-      if (product.is_low_stock) {
-        const alert = document.createElement('span');
-        alert.className = 'mt-1 block w-fit rounded-sm bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-950';
-        alert.textContent = product.stock_quantity === 0 ? 'Out of stock' : 'Low stock';
-        stock.append(alert);
-      }
-      const action = row.insertCell();
-      action.className = 'owner-only py-2 pl-2 text-right';
-      const edit = document.createElement('button');
-      edit.type = 'button';
-      edit.className = 'rounded-md px-2 py-1 font-medium text-emerald-800 hover:bg-emerald-50';
-      edit.textContent = 'Edit';
-      edit.setAttribute('aria-label', 'Edit ' + product.name);
-      edit.addEventListener('click', () => beginEdit(product));
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'rounded-md px-2 py-1 font-medium text-red-700 hover:bg-red-50';
-      remove.textContent = 'Remove';
-      remove.setAttribute('aria-label', 'Remove ' + product.name);
-      remove.addEventListener('click', () => {
-        if (!saving && window.confirm('Remove ' + product.name + ' from Inventory and Sales?')) {
-          changeArchivedProduct(product, remove, true);
-        }
-      });
-      action.append(edit, remove);
-    }
-    inventoryTable.hidden = products.length === 0;
-    const lowStockCount = products.filter((product) => product.is_low_stock).length;
-    if (products.length === 0) {
-      inventoryStatus.textContent = 'No products yet.';
-    } else if (lowStockCount === 1) {
-      inventoryStatus.textContent = '1 product needs restocking.';
-    } else if (lowStockCount > 1) {
-      inventoryStatus.textContent = lowStockCount + ' products need restocking.';
-    } else {
-      inventoryStatus.textContent = '';
-    }
+    activeProducts = await requestProducts();
+    const outOfStock = activeProducts.filter((product) => product.stock_quantity === 0).length;
+    const lowStock = activeProducts.filter((product) => product.is_low_stock && product.stock_quantity > 0).length;
+    document.querySelector('#inventory-active-count').textContent = activeProducts.length;
+    document.querySelector('#inventory-low-count').textContent = lowStock;
+    document.querySelector('#inventory-out-count').textContent = outOfStock;
+    inventorySummary.hidden = false;
+    inventoryFilters.hidden = activeProducts.length === 0;
+    renderProducts();
   } catch (error) {
+    clearInventory();
     inventoryStatus.textContent = 'Could not load products. ' + error.message;
   }
 }
+
+function clearInventory() {
+  activeProducts = [];
+  inventoryRows.replaceChildren();
+  inventoryTable.hidden = true;
+  inventorySummary.hidden = true;
+  inventoryFilters.hidden = true;
+}
+
+searchInput.addEventListener('input', renderProducts);
+stockFilter.addEventListener('change', renderProducts);
 
 async function loadArchivedProducts() {
   try {
