@@ -573,22 +573,69 @@
   }
 }
 
-.wallet-page { --wallet-color: #1745b5; background: #edf2f9; min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
-.wallet-page[data-wallet="PAYMAYA"] { --wallet-color: #08764e; }
-.wallet-page[data-wallet="GRABPAY"] { --wallet-color: #007449; }
-.wallet-checkout { width: min(100%, 28rem); overflow: hidden; background: #fff; color: #14213a; border: 1px solid #d7e0ed; border-radius: 1.25rem; box-shadow: 0 18px 48px #14213a19; }
-.wallet-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1.25rem; background: var(--wallet-color); color: #fff; font-weight: 700; }
-.wallet-demo { border: 1px solid #ffffff80; border-radius: 2rem; padding: .22rem .6rem; font-size: .75rem; white-space: nowrap; }
-.wallet-details { padding: 1.4rem; text-align: center; }
-.wallet-details h1 { font-size: 1.45rem; font-weight: 750; margin-bottom: .6rem; }
-.wallet-amount { font-size: 2rem; font-weight: 800; margin-bottom: .7rem; font-variant-numeric: tabular-nums; }
+.store-app.wallet-page {
+  --wallet-color: #1254bd;
+  --wallet-surface: #eaf2ff;
+  background: var(--wallet-surface);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.wallet-page[data-wallet="PAYMAYA"] { --wallet-color: #c8ff58; --wallet-surface: #141a16; }
+.wallet-page[data-wallet="GRABPAY"] { --wallet-color: #007449; --wallet-surface: #eaf8ef; }
+
+.wallet-checkout {
+  width: min(100%, 27rem);
+  overflow: hidden;
+  background: #fff;
+  color: #14213a;
+  border: 1px solid #d7e0ed;
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 48px #14213a19;
+}
+
+.wallet-header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1.15rem 1.35rem;
+  background: var(--wallet-color);
+  color: #fff;
+}
+
+.wallet-brand { font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+.wallet-merchant { margin-top: .25rem; font-size: .85rem; }
+.wallet-demo { border: 1px solid currentColor; border-radius: 2rem; padding: .2rem .6rem; font-size: .75rem; font-weight: 700; }
+.wallet-details { padding: 1.25rem; text-align: center; }
+.wallet-details h1 { font-size: 1.4rem; font-weight: 750; margin-bottom: .8rem; }
+.wallet-summary { padding: .8rem 1rem; margin-bottom: .8rem; background: var(--wallet-surface); border-radius: .8rem; }
+.wallet-summary p:first-child { font-size: .85rem; }
+.wallet-amount { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .wallet-details figure { margin: 0 auto 1rem; width: fit-content; }
 .wallet-details img { display: block; margin: auto; border: 1px solid #d7e0ed; border-radius: .75rem; width: 175px; height: auto; }
-.wallet-details figcaption, .wallet-reference { margin-top: .55rem; font-size: .8rem; color: #405473; overflow-wrap: anywhere; }
+.wallet-details figcaption { margin-top: .5rem; font-size: .8rem; }
 .wallet-details button { border-radius: .65rem; min-height: 44px; font-weight: 650; cursor: pointer; }
 .wallet-details button:disabled { opacity: .55; cursor: default; }
 .wallet-details button[value="COMPLETED"] { width: 100%; background: var(--wallet-color); color: #fff; }
 .wallet-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .35rem; }
 .wallet-actions button, #wallet-return { color: var(--wallet-color); }
-#wallet-return { display: inline-block; margin-top: .6rem; text-decoration: underline; }
+#wallet-return { display: inline-flex; align-items: center; min-height: 44px; margin-top: .45rem; text-decoration: underline; }
 #simulation-status { margin-top: .5rem; }
+.wallet-checkmark:not([hidden]) { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; margin: 0 auto .65rem; border-radius: 50%; background: #d9f6e4; color: #006238; font-size: 1.75rem; }
+.wallet-receipt { margin-top: .8rem; padding-inline: .85rem; border: 1px solid #d7e0ed; border-radius: .75rem; text-align: left; font-size: .85rem; }
+.wallet-receipt > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .5rem; padding-block: .65rem; }
+.wallet-receipt > div + div { border-top: 1px solid #d7e0ed; }
+.wallet-receipt dt { font-weight: 700; }
+.wallet-receipt dd { text-align: right; overflow-wrap: anywhere; }
+
+.wallet-page[data-wallet="GCASH"] .wallet-summary { background: #1254bd; color: #fff; }
+.wallet-page[data-wallet="GCASH"] .wallet-header { background: #103984; }
+.wallet-page[data-wallet="PAYMAYA"] :is(.wallet-checkout, .wallet-header) { background: #212b24; color: #f4fff0; border-color: #4a5b4e; }
+.wallet-page[data-wallet="PAYMAYA"] :is(.wallet-brand, .wallet-amount) { color: var(--wallet-color); }
+.wallet-page[data-wallet="PAYMAYA"] .wallet-details button[value="COMPLETED"] { color: #14213a; }
+.wallet-page[data-wallet="PAYMAYA"] .wallet-receipt { border-color: #4a5b4e; }
+.wallet-page[data-wallet="GRABPAY"] .wallet-header { background: #fff; color: var(--wallet-color); border-bottom: 1px solid #d6ecde; }
+.wallet-page[data-wallet="GRABPAY"] .wallet-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem; text-align: left; }
+.wallet-page[data-wallet="GRABPAY"] .wallet-details img { border-radius: 1.25rem; }

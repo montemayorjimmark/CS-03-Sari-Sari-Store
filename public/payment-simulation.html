@@ -10,16 +10,22 @@
 <body class="store-app wallet-page">
   <main class="wallet-checkout">
     <header class="wallet-header">
-      <span>Sari-Sari Store</span>
-      <span class="wallet-demo">Demo checkout</span>
+      <div>
+        <p id="wallet-brand" class="wallet-brand">Wallet checkout</p>
+        <p class="wallet-merchant">Sari-Sari Store</p>
+      </div>
+      <span class="wallet-demo">Demo</span>
     </header>
     <section class="wallet-details" aria-labelledby="wallet-title">
-      <h1 id="wallet-title">Wallet checkout</h1>
-      <p>Amount due</p>
-      <p id="wallet-amount" class="wallet-amount">—</p>
-      <figure id="wallet-qr">
-        <img src="/wallet-demo-qr.png" width="200" height="200" alt="Scannable demo QR with payment demo information">
-        <figcaption>Demo QR · no money is transferred</figcaption>
+      <span id="wallet-checkmark" class="wallet-checkmark" aria-hidden="true" hidden>✓</span>
+      <h1 id="wallet-title">Review payment</h1>
+      <div class="wallet-summary">
+        <p id="wallet-amount-label">Amount due</p>
+        <p id="wallet-amount" class="wallet-amount">—</p>
+      </div>
+      <figure id="wallet-qr" hidden>
+        <img src="/wallet-demo-qr.png" width="200" height="200" alt="Demo QR code with checkout information">
+        <figcaption>Demo QR · no money moves</figcaption>
       </figure>
       <form id="simulation-form" hidden>
         <button name="status" value="COMPLETED">Confirm demo payment</button>
@@ -28,8 +34,11 @@
           <button name="status" value="CANCELED">Cancel payment</button>
         </div>
       </form>
-      <p id="simulation-status" role="status">Loading checkout…</p>
-      <p id="wallet-reference" class="wallet-reference" hidden></p>
+      <p id="simulation-status" role="status">Loading checkout.</p>
+      <dl id="wallet-receipt" class="wallet-receipt" hidden>
+        <div><dt>Payment method</dt><dd id="wallet-method">Demo wallet</dd></div>
+        <div><dt>Reference</dt><dd id="wallet-reference"></dd></div>
+      </dl>
       <a id="wallet-return" href="/sales.html">Back to store</a>
     </section>
   </main>

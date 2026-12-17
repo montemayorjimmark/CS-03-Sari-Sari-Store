@@ -13,7 +13,8 @@ back.textContent = flow ? 'Back to Sales' : 'Back to Utang Ledger';
 const walletNames = { GCASH: 'GCash', PAYMAYA: 'Maya', GRABPAY: 'GrabPay' };
 const wallet = params.get('wallet');
 if (Object.hasOwn(walletNames, wallet)) {
-  document.querySelector('#wallet-title').textContent = walletNames[wallet] + ' checkout';
+  document.querySelector('#wallet-brand').textContent = walletNames[wallet];
+  document.querySelector('#wallet-method').textContent = walletNames[wallet] + ' (Demo)';
   document.body.dataset.wallet = wallet;
 }
 
@@ -21,6 +22,9 @@ const endpoint = '/api/demo-payments/' + encodeURIComponent(reference ?? '');
 
 function showResult(status) {
   form.hidden = true;
+  document.querySelector('#wallet-checkmark').hidden = status !== 'COMPLETED';
+  document.querySelector('#wallet-amount-label').textContent = status === 'COMPLETED' ? 'Amount paid (Demo)' : 'Amount due';
+  document.querySelector('#wallet-receipt').hidden = status !== 'COMPLETED';
   document.querySelector('#wallet-qr').hidden = true;
   document.querySelector('#wallet-title').textContent = {
     COMPLETED: 'Demo payment confirmed',
@@ -37,9 +41,9 @@ async function loadCheckout() {
   const payment = await getJson(endpoint + '/simulation');
   document.querySelector('#wallet-amount').textContent = formatPrice(payment.amount_centavos);
   const receipt = document.querySelector('#wallet-reference');
-  receipt.textContent = 'Demo reference ' + reference;
-  receipt.hidden = false;
+  receipt.textContent = reference;
   if (payment.status === 'ACTIVE') {
+    document.querySelector('#wallet-qr').hidden = false;
     form.hidden = false;
     message.textContent = '';
     return;
