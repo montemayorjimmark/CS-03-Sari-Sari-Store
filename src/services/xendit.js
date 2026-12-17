@@ -100,6 +100,7 @@ export function createXenditCheckout(database, {
     else returnUrl.searchParams.set('sale', saleId);
     if (simulation) {
       returnUrl.pathname = '/payment-simulation.html';
+      if (channel) returnUrl.searchParams.set('wallet', channel);
       return { reference, sessionId: simulationId(reference, 'ACTIVE'), checkoutUrl: returnUrl.pathname + returnUrl.search };
     }
     let session;
@@ -173,6 +174,12 @@ export function createXenditCheckout(database, {
     return 'simulation:' + reference + ':' + status;
   }
 
+  function getSimulation(reference) {
+    const entry = find.get(reference) ?? findSale.get(reference);
+    if (!entry?.session_id.startsWith('simulation:')) throw new SaleError(404, 'Demo checkout not found.');
+    return { amount_centavos: entry.amount_centavos, status: entry.session_id.split(':').at(-1) };
+  }
+
   function decideSimulation(reference, status) {
     if (!simulation) throw new SaleError(404, 'Payment simulation is disabled.');
     if (!['COMPLETED', 'FAILED', 'CANCELED'].includes(status)) {
@@ -227,5 +234,5 @@ export function createXenditCheckout(database, {
     }
   }
 
-  return { enabled, simulation, start, startSale, check, webhook, decideSimulation };
+  return { enabled, simulation, start, startSale, check, webhook, getSimulation, decideSimulation };
 }

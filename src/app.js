@@ -46,6 +46,9 @@ export function createApp(database, {
   app.post('/api/demo-payments/sales', async (request, response) => {
     response.status(201).json(await checkout.startSale(request.body));
   });
+  app.get('/api/demo-payments/:reference/simulation', (request, response) => {
+    response.json(checkout.getSimulation(request.params.reference));
+  });
   app.post('/api/demo-payments/:reference/simulate', (request, response) => {
     checkout.decideSimulation(request.params.reference, request.body?.status);
     response.sendStatus(204);

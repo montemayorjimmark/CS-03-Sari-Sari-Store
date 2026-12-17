@@ -135,7 +135,7 @@ function renderHistory() {
     if (sale.online_reference) {
       const online = document.createElement('p');
       online.className = 'break-all text-xs text-stone-600';
-      online.textContent = (sale.online_reference.startsWith('sim-') ? 'Simulation reference ' : 'Xendit demo reference ') + sale.online_reference;
+      online.textContent = (sale.online_reference.startsWith('sim-') ? 'Demo reference ' : 'Xendit demo reference ') + sale.online_reference;
       detail.append(online);
     }
     if (sale.utang) {
@@ -245,7 +245,7 @@ recordButton.addEventListener('click', async () => {
 async function initializeSales() {
   const settings = await getJson('/api/demo-payments').catch(() => ({ methods: [] }));
   for (const { code, label } of settings.methods ?? []) {
-    const option = new Option(label + (settings.simulation ? ' (Simulation)' : ' (Demo)'), code);
+    const option = new Option(label + ' (Demo)', code);
     option.dataset.channel = code;
     methodInput.add(option);
   }

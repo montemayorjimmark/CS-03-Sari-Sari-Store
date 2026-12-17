@@ -3,21 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Payment simulation | Sari-Sari Store</title>
+  <title>Wallet checkout | Sari-Sari Store</title>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/payment-simulation.js"></script>
 </head>
-<body class="store-app">
-  <main class="store-workspace py-8">
-    <section class="store-card mx-auto max-w-lg space-y-4 p-5">
-      <h1>Payment simulation</h1>
-      <p>Choose a test outcome. No money is transferred.</p>
-      <form id="simulation-form" class="flex flex-wrap gap-2">
-        <button class="store-primary" name="status" value="COMPLETED">Simulate success</button>
-        <button class="store-primary" name="status" value="FAILED">Simulate failure</button>
-        <button class="store-primary" name="status" value="CANCELED">Cancel payment</button>
+<body class="store-app wallet-page">
+  <main class="wallet-checkout">
+    <header class="wallet-header">
+      <span>Sari-Sari Store</span>
+      <span class="wallet-demo">Demo checkout</span>
+    </header>
+    <section class="wallet-details" aria-labelledby="wallet-title">
+      <h1 id="wallet-title">Wallet checkout</h1>
+      <p>Amount due</p>
+      <p id="wallet-amount" class="wallet-amount">—</p>
+      <figure id="wallet-qr">
+        <img src="/wallet-demo-qr.png" width="200" height="200" alt="Scannable demo QR with payment demo information">
+        <figcaption>Demo QR · no money is transferred</figcaption>
+      </figure>
+      <form id="simulation-form" hidden>
+        <button name="status" value="COMPLETED">Confirm demo payment</button>
+        <div class="wallet-actions">
+          <button name="status" value="FAILED">Test failure</button>
+          <button name="status" value="CANCELED">Cancel payment</button>
+        </div>
       </form>
-      <p id="simulation-status" role="status"></p>
+      <p id="simulation-status" role="status">Loading checkout…</p>
+      <p id="wallet-reference" class="wallet-reference" hidden></p>
+      <a id="wallet-return" href="/sales.html">Back to store</a>
     </section>
   </main>
 </body>
