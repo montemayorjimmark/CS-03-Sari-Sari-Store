@@ -135,7 +135,7 @@ function renderHistory() {
     if (sale.online_reference) {
       const online = document.createElement('p');
       online.className = 'break-all text-xs text-stone-600';
-      online.textContent = 'Xendit demo reference ' + sale.online_reference;
+      online.textContent = (sale.online_reference.startsWith('sim-') ? 'Simulation reference ' : 'Xendit demo reference ') + sale.online_reference;
       detail.append(online);
     }
     if (sale.utang) {
@@ -245,14 +245,14 @@ recordButton.addEventListener('click', async () => {
 async function initializeSales() {
   const settings = await getJson('/api/demo-payments').catch(() => ({ methods: [] }));
   for (const { code, label } of settings.methods ?? []) {
-    const option = new Option(label + ' (Demo)', code);
+    const option = new Option(label + (settings.simulation ? ' (Simulation)' : ' (Demo)'), code);
     option.dataset.channel = code;
     methodInput.add(option);
   }
   const params = new URLSearchParams(window.location.search);
   const reference = params.get('flow') === 'sales' ? params.get('checkout') : null;
   if (reference) {
-    saleStatus.textContent = 'Checking Xendit test payment.';
+    saleStatus.textContent = 'Checking demo payment.';
     try {
       const result = await getJson('/api/demo-payments/' + encodeURIComponent(reference) + '/check', { method: 'POST' });
       if (result.status === 'COMPLETED') {

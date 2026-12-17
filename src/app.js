@@ -39,12 +39,16 @@ export function createApp(database, {
     response.sendStatus(204);
   });
   app.use('/api', requireUser);
-  app.get('/api/demo-payments', (_request, response) => response.json({ enabled: checkout.enabled, methods: checkout.enabled ? demoPaymentMethods : [] }));
+  app.get('/api/demo-payments', (_request, response) => response.json({ enabled: checkout.enabled, simulation: checkout.simulation, methods: checkout.enabled ? demoPaymentMethods : [] }));
   app.post('/api/demo-payments', async (request, response) => {
     response.status(201).json(await checkout.start(request.body));
   });
   app.post('/api/demo-payments/sales', async (request, response) => {
     response.status(201).json(await checkout.startSale(request.body));
+  });
+  app.post('/api/demo-payments/:reference/simulate', (request, response) => {
+    checkout.decideSimulation(request.params.reference, request.body?.status);
+    response.sendStatus(204);
   });
   app.post('/api/demo-payments/:reference/check', async (request, response) => {
     response.json(await checkout.check(request.params.reference));

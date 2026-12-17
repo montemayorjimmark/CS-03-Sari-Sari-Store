@@ -14,7 +14,7 @@ export function createUtangRouter(utang) {
   router.get('/', (_request, response) => response.json(utang.list()));
   router.get('/:id', (request, response) => response.json(utang.get(Number(request.params.id))));
   router.post('/:id/payments', (request, response) => {
-    if (typeof request.body?.request_id === 'string' && request.body.request_id.startsWith('xendit-')) {
+    if (typeof request.body?.request_id === 'string' && /^(xendit|sim)-/.test(request.body.request_id)) {
       return response.status(400).json({ error: 'Enter a valid manual payment request ID.' });
     }
     response.status(201).json(utang.recordPayment(Number(request.params.id), request.body));

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment simulation | Sari-Sari Store</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/payment-simulation.js"></script>
+</head>
+<body class="store-app">
+  <main class="store-workspace py-8">
+    <section class="store-card mx-auto max-w-lg space-y-4 p-5">
+      <h1>Payment simulation</h1>
+      <p>Choose a test outcome. No money is transferred.</p>
+      <form id="simulation-form" class="flex flex-wrap gap-2">
+        <button class="store-primary" name="status" value="COMPLETED">Simulate success</button>
+        <button class="store-primary" name="status" value="FAILED">Simulate failure</button>
+        <button class="store-primary" name="status" value="CANCELED">Cancel payment</button>
+      </form>
+      <p id="simulation-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

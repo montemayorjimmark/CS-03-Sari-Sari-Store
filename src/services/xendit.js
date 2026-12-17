@@ -20,8 +20,10 @@ export function createXenditCheckout(database, {
   token = process.env.XENDIT_WEBHOOK_TOKEN,
   origin = process.env.XENDIT_RETURN_ORIGIN || process.env.RENDER_EXTERNAL_URL,
   send = fetch,
+  simulation = process.env.DEMO_PAYMENT_SIMULATION === 'true',
 } = {}) {
-  const enabled = Boolean(key?.startsWith('xnd_development_') && token && origin?.startsWith('https://'));
+  const providerEnabled = Boolean(key?.startsWith('xnd_development_') && token && origin?.startsWith('https://'));
+  const enabled = simulation || providerEnabled;
   const utang = createUtangStore(database);
   const sales = createSalesStore(database);
   const findSale = database.prepare('SELECT * FROM sales_checkouts WHERE reference = ?');
@@ -29,6 +31,9 @@ export function createXenditCheckout(database, {
   const find = database.prepare('SELECT * FROM utang_checkouts WHERE reference = ?');
   const save = database.prepare('INSERT INTO utang_checkouts VALUES (?, ?, ?, ?)');
   const completed = database.prepare('SELECT 1 FROM utang_payments WHERE sale_id = ? AND request_id = ?');
+
+  const setUtangSimulation = database.prepare('UPDATE utang_checkouts SET session_id = ? WHERE reference = ? AND session_id = ?');
+  const setSaleSimulation = database.prepare('UPDATE sales_checkouts SET session_id = ? WHERE reference = ? AND session_id = ?');
 
   function requireEnabled() {
     if (!enabled) throw new SaleError(503, 'Test checkout is unavailable.');
@@ -88,11 +93,15 @@ export function createXenditCheckout(database, {
     if (channel !== undefined && !demoPaymentMethods.some((method) => method.code === channel)) {
       throw new SaleError(400, 'Choose GCash, Maya, or GrabPay for the demo payment.');
     }
-    const reference = 'xendit-' + randomUUID();
-    const returnUrl = new URL('/payment-return.html', origin);
+    const reference = (simulation ? 'sim-' : 'xendit-') + randomUUID();
+    const returnUrl = new URL('/payment-return.html', simulation ? 'https://example.invalid' : origin);
     returnUrl.searchParams.set('checkout', reference);
     if (saleId === undefined) returnUrl.searchParams.set('flow', 'sales');
     else returnUrl.searchParams.set('sale', saleId);
+    if (simulation) {
+      returnUrl.pathname = '/payment-simulation.html';
+      return { reference, sessionId: simulationId(reference, 'ACTIVE'), checkoutUrl: returnUrl.pathname + returnUrl.search };
+    }
     let session;
     try {
       session = await request('/sessions', {
@@ -138,7 +147,6 @@ export function createXenditCheckout(database, {
   }
 
   async function check(reference) {
-    requireEnabled();
     const entry = find.get(reference);
     const saleEntry = entry ? undefined : findSale.get(reference);
     if (!entry && !saleEntry) throw new SaleError(404, 'Demo payment not found.');
@@ -161,7 +169,26 @@ export function createXenditCheckout(database, {
     return { ...result, status };
   }
 
+  function simulationId(reference, status) {
+    return 'simulation:' + reference + ':' + status;
+  }
+
+  function decideSimulation(reference, status) {
+    if (!simulation) throw new SaleError(404, 'Payment simulation is disabled.');
+    if (!['COMPLETED', 'FAILED', 'CANCELED'].includes(status)) {
+      throw new SaleError(400, 'Choose a simulation outcome.');
+    }
+    const pending = simulationId(reference, 'ACTIVE');
+    const decided = simulationId(reference, status);
+    if (setUtangSimulation.run(decided, reference, pending).changes ||
+        setSaleSimulation.run(decided, reference, pending).changes) return;
+    const entry = find.get(reference) ?? findSale.get(reference);
+    if (entry?.session_id !== decided) throw new SaleError(409, 'This simulation is no longer pending.');
+  }
+
   async function verifiedStatus(entry) {
+    if (entry.session_id.startsWith('simulation:')) return entry.session_id.split(':').at(-1);
+    if (!providerEnabled) throw new SaleError(503, 'Xendit test checkout is unavailable.');
     if (entry.session_id.startsWith('invoice:')) {
       const id = entry.session_id.slice('invoice:'.length);
       const invoice = await request('/v2/invoices/' + encodeURIComponent(id));
@@ -186,7 +213,7 @@ export function createXenditCheckout(database, {
   }
 
   async function webhook(supplied, event) {
-    requireEnabled();
+    if (!providerEnabled) throw new SaleError(503, 'Xendit test checkout is unavailable.');
     const actual = Buffer.from(supplied ?? '');
     const expected = Buffer.from(token);
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
@@ -200,5 +227,5 @@ export function createXenditCheckout(database, {
     }
   }
 
-  return { enabled, start, startSale, check, webhook };
+  return { enabled, simulation, start, startSale, check, webhook, decideSimulation };
 }

@@ -137,7 +137,7 @@ form.addEventListener('submit', async (event) => {
 async function startOnlinePayment(saleId, amount) {
   saving = true;
   saleInput.disabled = amountInput.disabled = recordButton.disabled = onlineButton.disabled = true;
-  paymentStatus.textContent = 'Opening Xendit test checkout.';
+  paymentStatus.textContent = 'Opening demo checkout.';
   try {
     const checkout = await getJson('/api/demo-payments', {
       method: 'POST',
@@ -156,6 +156,7 @@ async function initializeLedger() {
   const settings = await getJson('/api/demo-payments').catch(() => ({ enabled: false }));
   const methods = settings.methods ?? [];
   onlineMethod.replaceChildren(...methods.map(({ code, label }) => new Option(label, code)));
+  if (settings.simulation) onlineNote.textContent = 'Simulation only. No money is transferred.';
   onlineEnabled = settings.enabled && methods.length > 0;
   await loadLedger();
   const params = new URLSearchParams(window.location.search);
@@ -196,7 +197,7 @@ function renderPayments() {
     if (payment.online_reference) {
       const reference = document.createElement('p');
       reference.className = 'w-full break-all text-xs text-stone-600';
-      reference.textContent = 'Xendit demo reference ' + payment.online_reference;
+      reference.textContent = (payment.online_reference.startsWith('sim-') ? 'Simulation reference ' : 'Xendit demo reference ') + payment.online_reference;
       row.append(reference);
     }
     history.append(row);
